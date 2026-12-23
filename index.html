@@ -1,0 +1,3662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Kalman Filter Lab</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button { background: transparent; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+  select option { background: #f8fafc; background: var(--background, #f8fafc); color: #0f172a; color: var(--foreground, #0f172a); }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  h2 { margin: 0 0 6px; font-size: 15px; font-weight: 700; }
+  p { margin: 0 0 6px; }
+  ul { margin: 4px 0 0; padding-left: 18px; }
+  li { margin-bottom: 4px; }
+  .hidden { display: none !important; }
+  .mono { font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .muted { color: #64748b; color: var(--muted-foreground, #64748b); }
+  .trunc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .no-sb { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-sb::-webkit-scrollbar { display: none; }
+
+  /* Responsive visibility */
+  .d-inline, .d-flex, .d-block, .xl-inline { display: none !important; }
+  .m-inline { display: inline; }
+  .m-flex { display: -ms-flexbox; display: flex; }
+  .m-grid { display: -ms-flexbox; display: flex; }
+  .m-block { display: block; }
+  @media (min-width: 780px) {
+    .m-inline, .m-flex, .m-grid, .m-block { display: none !important; }
+    .d-inline { display: inline !important; }
+    .d-flex { display: -ms-flexbox !important; display: flex !important; }
+    .d-block { display: block !important; }
+  }
+  @media (min-width: 980px) {
+    .xl-inline { display: inline !important; }
+  }
+
+  /* Header */
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    padding: 6px 8px;
+  }
+  .hdr-in {
+    max-width: 1520px;
+    margin: 0 auto;
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+  }
+  .hdr-left { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; min-width: 0; }
+  .brand { font-weight: 700; font-size: 14px; padding-right: 8px; white-space: nowrap; }
+  .nav-row { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; }
+  .nav-row > * { margin-right: 4px; }
+  .nav-row > *:last-child { margin-right: 0; }
+  .act-row { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; -ms-flex-negative: 0; flex-shrink: 0; }
+  .act-row > * { margin-left: 4px; }
+
+  /* Smartphone-only Tilt tab */
+  .tilt-only { display: -ms-inline-flexbox; display: inline-flex; }
+  @media (min-width: 780px) and (min-height: 501px) {
+    .tilt-only { display: none !important; }
+  }
+  @media (max-width: 420px) {
+    .hdr { padding: 5px 6px; }
+    .nav-row > * { margin-right: 3px; }
+    .act-row > * { margin-left: 3px; }
+    .tabbtn { padding: 6px 7px; }
+    .btn-icon { padding: 6px 5px; min-width: 28px; }
+  }
+
+  /* Buttons */
+  .btn {
+    display: -ms-inline-flexbox;
+    display: inline-flex;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #ffffff;
+    background: var(--card, #ffffff);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    white-space: nowrap;
+    line-height: 1.15;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn:hover { background: #f1f5f9; background: var(--accent, #f1f5f9); }
+  .btn-icon { padding: 6px 7px; min-width: 32px; font-weight: 500; }
+  .btn-sm { padding: 4px 8px; font-weight: 500; }
+  .btn-pill { border-radius: 999px; padding: 3px 9px; font-weight: 500; background: #f8fafc; background: var(--background, #f8fafc); }
+  .btn-pri,
+  .tabbtn.active,
+  .pill.active {
+    background: #2563eb !important;
+    background: var(--primary, #2563eb) !important;
+    color: #ffffff !important;
+    color: var(--primary-foreground, #ffffff) !important;
+    border-color: #2563eb !important;
+    border-color: var(--primary, #2563eb) !important;
+  }
+
+  /* No-JS banner */
+  .nojs-card {
+    border: 1px solid #f59e0b;
+    background: #fffbeb;
+    color: #78350f;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    top: 52px;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0;
+    -ms-transform: translate(-50%, -4px);
+    transform: translate(-50%, -4px);
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    background: #0f172a;
+    background: var(--foreground, #0f172a);
+    color: #f8fafc;
+    color: var(--background, #f8fafc);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+    white-space: nowrap;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  /* Layout */
+  .wrap { max-width: 1520px; width: 100%; margin: 0 auto; padding: 8px; }
+  .panel { display: block; }
+  .wb { display: -ms-flexbox; display: flex; -ms-flex-direction: column; flex-direction: column; }
+  .sim-stage {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-direction: column;
+    flex-direction: column;
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    min-width: 0;
+  }
+  .sim-stage > * { margin-bottom: 6px; }
+  .sim-stage > *:last-child { margin-bottom: 0; }
+  .sim-dock { display: -ms-flexbox; display: flex; -ms-flex-direction: column; flex-direction: column; min-width: 0; }
+  .sim-dock-body { padding: 4px 0 6px; }
+  .sim-dock-body > * { margin-bottom: 8px; }
+  .sim-dock-body > *:last-child { margin-bottom: 0; }
+
+  .card {
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #ffffff;
+    background: var(--card, #ffffff);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .card-tight { padding: 8px; }
+
+  /* KPI bar */
+  .kpi-bar {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .kpi {
+    display: -ms-inline-flexbox;
+    display: inline-flex;
+    -ms-flex-align: baseline;
+    align-items: baseline;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #ffffff;
+    background: var(--card, #ffffff);
+    border-radius: 7px;
+    padding: 3px 6px;
+    margin-right: 4px;
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    font-size: 12px;
+  }
+  .kpi > span { margin-right: 3px; }
+  .kpi > span:last-child { margin-right: 0; }
+  .kpi-v { font-weight: 700; }
+
+  /* Charts */
+  .chart-hdr {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-wrap: wrap;
+    flex-wrap: wrap;
+    -ms-flex-align: baseline;
+    align-items: baseline;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    margin-bottom: 4px;
+    min-height: 18px;
+  }
+  .chart-ttl { font-size: 12px; font-weight: 700; margin-right: 8px; }
+  .chart-lg { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; font-size: 12px; color: #64748b; color: var(--muted-foreground, #64748b); }
+  .lg-item { display: -ms-inline-flexbox; display: inline-flex; -ms-flex-align: center; align-items: center; margin-right: 9px; }
+  .lg-item:last-child { margin-right: 0; }
+  .chart-hv { font-size: 12px; color: #0f172a; color: var(--foreground, #0f172a); }
+  .cw { width: 100%; height: 225px; position: relative; }
+  .cw canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+  /* Chart slots */
+  .diag-grid-3, .diag-grid-2 { display: block; }
+  .vslot { display: none; }
+  .vslot.vslot-active { display: block; }
+  .vslot.vslot-active .cw { height: 230px; height: var(--ch-m, 230px); }
+
+  /* Mobile chart footer */
+  .m-footer {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+  }
+  .m-views { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; overflow-x: auto; }
+  .m-views > * { margin-right: 4px; }
+  .m-play-grp { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; -ms-flex-negative: 0; flex-shrink: 0; }
+  .m-play-grp > * { margin-left: 4px; }
+  .m-scrub-box {
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #ffffff;
+    background: var(--card, #ffffff);
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+  .m-scrub-row { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; }
+  .m-scrub-row > * { margin-right: 6px; }
+  .m-scrub-row > *:last-child { margin-right: 0; }
+
+  /* Desktop player */
+  .d-player {
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-wrap: wrap;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--border, #e2e8f0);
+  }
+  .d-player > * { margin-right: 7px; }
+  .d-player > *:last-child { margin-right: 0; }
+  .flex-1 { -ms-flex: 1 1 80px; flex: 1 1 80px; min-width: 80px; }
+
+  /* Desktop scenario & preset bar */
+  .sbar { padding: 7px 10px; margin-bottom: 8px; }
+  .sbar-row { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; -ms-flex-align: center; align-items: center; -ms-flex-pack: justify; justify-content: space-between; }
+  .sbar-left { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; -ms-flex-align: center; align-items: center; }
+  .sbar-left > * { margin-right: 10px; }
+  .sbar-presets { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; overflow-x: auto; max-width: 100%; }
+  .sbar-presets > * { margin-right: 5px; }
+  .sbar-presets > *:last-child { margin-right: 0; }
+  .sbar-lbl { display: -ms-inline-flexbox; display: inline-flex; -ms-flex-align: center; align-items: center; font-size: 12px; }
+  .sbar-lbl > span { margin-right: 6px; }
+  .sel {
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .sbar-note { font-size: 12px; color: #64748b; color: var(--muted-foreground, #64748b); line-height: 1.35; margin-top: 5px; }
+
+  /* Mobile 3-tab thumb bar */
+  .m-tabs { padding: 2px 0 4px; }
+  .m-tabs > .m-tab { -ms-flex: 1 1 0px; flex: 1 1 0%; margin-right: 6px; padding: 8px 6px; font-size: 12px; font-weight: 600; }
+  .m-tabs > .m-tab:last-child { margin-right: 0; }
+
+  /* Control dock */
+  .grp-hdr {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .grp-ttl {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+    color: var(--muted-foreground, #64748b);
+  }
+  .grp-items > * { margin-bottom: 10px; }
+  .grp-items > *:last-child { margin-bottom: 0; }
+  .mchip {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    max-width: 175px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rng-top { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; -ms-flex-pack: justify; justify-content: space-between; font-size: 12px; }
+  .rng-lbl { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 6px; }
+  .rng-right { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; -ms-flex-negative: 0; flex-shrink: 0; }
+  .rng-right > * { margin-left: 4px; }
+  .rng-val { font-size: 12px; font-weight: 700; color: #2563eb; color: var(--primary, #2563eb); }
+  .nd {
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    line-height: 1;
+  }
+  .nd:active, .nd:hover { background: #f1f5f9; background: var(--accent, #f1f5f9); }
+  .rng-sub { display: -ms-flexbox; display: flex; -ms-flex-pack: justify; justify-content: space-between; font-size: 12px; color: #64748b; color: var(--muted-foreground, #64748b); margin-top: -2px; }
+
+  .sg-lbl { font-size: 12px; font-weight: 500; color: #64748b; color: var(--muted-foreground, #64748b); margin-bottom: 5px; }
+  .sg-row { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: -3px; }
+  .sg-cell { padding: 3px; }
+  .sg-btn {
+    width: 100%;
+    padding: 8px 6px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    text-align: center;
+    line-height: 1.2;
+  }
+  .tg-row { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: -3px; }
+  .tg-cell { padding: 3px; }
+  .tg-btn {
+    width: 100%;
+    padding: 7px 4px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    text-align: center;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tilt-arena-wrap { position: relative; width: 100%; }
+  .tilt-badge {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: #e2e8f0;
+    background: var(--secondary, #e2e8f0);
+    color: #0f172a;
+    color: var(--foreground, #0f172a);
+    vertical-align: middle;
+  }
+  .tilt-badge.live {
+    background: #dcfce7;
+    color: #166534;
+  }
+  .tilt-prompt {
+    display: -ms-flexbox;
+    display: flex;
+    width: 100%;
+    margin-bottom: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+  .tilt-warn {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: start;
+    align-items: flex-start;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    border: 1px solid #f59e0b;
+    background: #fffbeb;
+    background: rgba(245, 158, 11, 0.16);
+    color: #92400e;
+    color: var(--foreground, #0f172a);
+    border-radius: 8px;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+  .tilt-warn-x {
+    margin-left: 8px;
+    padding: 0 4px;
+    font-weight: 700;
+    color: inherit;
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+  }
+  .tilt-footer {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-pack: justify;
+    justify-content: space-between;
+    -ms-flex-wrap: wrap;
+    flex-wrap: wrap;
+  }
+  .tilt-footer .btn-sm { padding: 4px 6px; font-size: 11.5px; }
+  .tilt-bar {
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    -ms-flex-negative: 0;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .tilt-bar > * { margin-left: 3px; }
+  .tilt-bar > *:first-child { margin-left: 0; }
+  .tilt-bar .btn-sm { padding: 4px 6px; font-size: 11.5px; }
+  .chk-lbl { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; font-size: 12px; cursor: pointer; padding: 3px 0; }
+  .chk-lbl input { width: 16px; height: 16px; margin: 0 8px 0 0; -ms-flex-negative: 0; flex-shrink: 0; }
+
+  /* Balance meter */
+  .meter {
+    border-radius: 8px;
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    padding: 7px 10px;
+  }
+  .meter-ends { display: -ms-flexbox; display: flex; -ms-flex-pack: justify; justify-content: space-between; font-size: 12px; color: #64748b; color: var(--muted-foreground, #64748b); margin-bottom: 5px; }
+  .meter-bar { height: 7px; border-radius: 999px; background: #e2e8f0; background: var(--border, #e2e8f0); overflow: hidden; margin-bottom: 5px; }
+  .meter-fill { height: 100%; border-radius: 999px; background: #2563eb; background: var(--primary, #2563eb); width: 50%; }
+  .meter-txt { font-size: 12px; text-align: center; color: #0f172a; color: var(--foreground, #0f172a); }
+
+  /* Mobile preset cards */
+  .mpr-list > * { margin-bottom: 7px; }
+  .mpr-list > *:last-child { margin-bottom: 0; }
+  .mpr {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    background: #ffffff;
+    background: var(--card, #ffffff);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .mpr:active, .mpr:hover { background: #f1f5f9; background: var(--accent, #f1f5f9); }
+  .mpr-top { display: -ms-flexbox; display: flex; -ms-flex-align: center; align-items: center; -ms-flex-pack: justify; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .mpr-ttl { font-weight: 700; color: #0f172a; color: var(--foreground, #0f172a); }
+  .mpr-go { font-weight: 600; color: #2563eb; color: var(--primary, #2563eb); -ms-flex-negative: 0; flex-shrink: 0; margin-left: 8px; }
+  .mpr-desc { font-size: 12px; color: #64748b; color: var(--muted-foreground, #64748b); line-height: 1.35; }
+
+  @media (max-width: 779px) {
+    [data-deck]:not(.deck-active) { display: none !important; }
+  }
+
+  /* Theory */
+  .theory-grid { display: -ms-flexbox; display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; margin: -5px; font-size: 13px; line-height: 1.5; }
+  .theory-col { width: 100%; padding: 5px; }
+  .eq-box {
+    font-family: Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    background: #f8fafc;
+    background: var(--background, #f8fafc);
+    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 8px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    line-height: 1.6;
+  }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .tbl td { padding: 6px 8px 6px 0; border-bottom: 1px solid #e2e8f0; border-bottom: 1px solid var(--border, #e2e8f0); vertical-align: top; }
+  .tbl td:first-child { font-weight: 700; white-space: nowrap; }
+
+  /* Touch-first custom slider */
+  .kfs {
+    position: relative;
+    width: 100%;
+    height: 40px;
+    padding: 0 14px;
+    display: -ms-flexbox;
+    display: flex;
+    -ms-flex-align: center;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: pan-y;
+  }
+  .kfs-inner { position: relative; width: 100%; height: 8px; pointer-events: none; }
+  .kfs-track { width: 100%; height: 100%; border-radius: 999px; background: #e2e8f0; background: var(--border, #e2e8f0); overflow: hidden; }
+  .kfs-fill { height: 100%; background: #2563eb; background: var(--primary, #2563eb); border-radius: 999px; width: 0%; }
+  .kfs-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #2563eb;
+    background: var(--primary, #2563eb);
+    border: 3px solid #f8fafc;
+    border: 3px solid var(--background, #f8fafc);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.34), 0 0 0 1px #2563eb;
+    -ms-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  .kfs.dragging { cursor: grabbing; touch-action: none; }
+  .kfs.dragging .kfs-thumb {
+    -ms-transform: translate(-50%, -50%) scale(1.18);
+    transform: translate(-50%, -50%) scale(1.18);
+    box-shadow: 0 0 0 6px rgba(59,130,246,0.24), 0 2px 6px rgba(0,0,0,0.35);
+  }
+
+  /* Compact landscape phone (600-779px wide, short height) */
+  @media (min-width: 600px) and (max-width: 779px) and (max-height: 500px) {
+    .wb { -ms-flex-direction: row; flex-direction: row; -ms-flex-align: start; align-items: flex-start; }
+    .sim-dock { -ms-flex: 0 0 292px; flex: 0 0 292px; max-width: 292px; margin-right: 8px; order: 1; }
+    .sim-stage { -ms-flex: 1 1 auto; flex: 1 1 auto; border-bottom: 0; padding-bottom: 0; margin-bottom: 0; order: 2; }
+    .vslot.vslot-active .cw { height: 205px; }
+  }
+
+  /* Desktop workbench (>= 780px) — flexbox first (IE11 safe!) + grid polish */
+  @media (min-width: 780px) {
+    .hdr { padding: 7px 14px; }
+    .wrap { padding: 10px 14px 20px; }
+    .wb { -ms-flex-direction: row; flex-direction: row; -ms-flex-align: start; align-items: flex-start; }
+    .sim-dock {
+      -ms-flex: 0 0 318px;
+      flex: 0 0 318px;
+      max-width: 318px;
+      margin-right: 10px;
+      order: 1;
+      position: sticky;
+      top: 54px;
+      top: calc(var(--hdr-h, 46px) + 8px);
+      max-height: calc(100vh - 62px);
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .sim-dock::-webkit-scrollbar { width: 5px; }
+    .sim-dock::-webkit-scrollbar-thumb { background: #e2e8f0; background: var(--border, #e2e8f0); border-radius: 999px; }
+    .sim-dock-body { padding: 0; }
+    .sim-stage { -ms-flex: 1 1 auto; flex: 1 1 auto; width: 100%; order: 2; padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+    .kpi { padding: 3px 8px; }
+    .vslot { display: block !important; }
+    .vslot .cw { height: 150px; height: var(--ch, 150px); }
+    .vslot.vslot-active .cw { height: 255px; height: var(--ch, 255px); }
+    .diag-grid-3, .diag-grid-2 { display: -ms-flexbox; display: flex; margin: 0 -4px; }
+    .diag-grid-3 > .vslot { -ms-flex: 1 1 0px; flex: 1 1 0%; width: 33.33%; min-width: 0; margin: 0 4px; }
+    .diag-grid-2 > .vslot { -ms-flex: 1 1 0px; flex: 1 1 0%; width: 50%; min-width: 0; margin: 0 4px; }
+    [data-deck] { display: block !important; }
+    [data-deck].m-only-card { display: none !important; }
+    .grp-items > * { margin-bottom: 8px; }
+    .sg-btn { padding: 5px 6px; }
+    .nd { padding: 3px 6px; }
+    .kfs { height: 26px; padding: 0 9px; }
+    .kfs-inner { height: 6px; }
+    .kfs-thumb { width: 18px; height: 18px; border-width: 2.5px; }
+    .theory-col { width: 50%; }
+  }
+</style>
+</head>
+<body>
+
+<header id="app-header" class="hdr">
+  <div class="hdr-in">
+    <div class="hdr-left">
+      <span class="brand xl-inline">Kalman Lab</span>
+      <nav class="nav-row" id="tabs">
+        <button type="button" class="btn tabbtn active" data-tab="t1"><span class="m-inline">1D</span><span class="d-inline">1 &middot; Scalar (1D)</span></button>
+        <button type="button" class="btn tabbtn" data-tab="t2"><span class="m-inline">Kin</span><span class="d-inline">2 &middot; Kinematics</span></button>
+        <button type="button" class="btn tabbtn" data-tab="t3"><span class="m-inline">2D</span><span class="d-inline">3 &middot; 2D (GPS/Radar)</span></button>
+        <button type="button" class="btn tabbtn tilt-only" data-tab="t5">Tilt</button>
+        <button type="button" class="btn tabbtn" data-tab="t4"><span class="m-inline">Info</span><span class="d-inline">4 &middot; Theory</span></button>
+      </nav>
+    </div>
+    <div id="global-actions" class="act-row">
+      <button type="button" id="btn-match" class="btn btn-icon" title="Match filter Q and R to true simulation variances">&#8646;<span class="xl-inline"> Match Q,R</span></button>
+      <button type="button" id="btn-pin" class="btn btn-icon pill" title="Pin current estimate as dashed ghost curve">&#128204;<span class="xl-inline lbl"> Pin Ghost</span></button>
+      <button type="button" id="btn-lock" class="btn btn-icon pill" title="Lock chart Y-axis ranges while dragging sliders">&#128274;<span class="xl-inline lbl"> Lock Axes</span></button>
+      <button type="button" id="btn-noise" class="btn btn-icon" title="Draw fresh random noise">&#127922;<span class="xl-inline"> New Noise</span></button>
+    </div>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<div class="wrap">
+  <noscript>
+    <div class="nojs-card">JavaScript is disabled in this viewer, so the interactive simulations cannot run. Open this file in Chrome, Edge, Firefox, or Safari.</div>
+  </noscript>
+
+  <!-- ===================== TAB 1: SCALAR 1D ===================== -->
+  <section id="t1" class="panel">
+    <div id="t1-bar" class="d-block"></div>
+    <div class="wb">
+      <main class="sim-stage">
+        <div id="t1-stats" class="kpi-bar no-sb"></div>
+        <div class="card card-tight vslot vslot-active" data-vslot="t1:main">
+          <div id="t1-main"></div>
+          <div id="t1-player" class="d-player d-flex"></div>
+        </div>
+        <div class="diag-grid-3">
+          <div class="card card-tight vslot" data-vslot="t1:k"><div id="t1-k"></div></div>
+          <div class="card card-tight vslot" data-vslot="t1:e"><div id="t1-e"></div></div>
+          <div class="card card-tight vslot" data-vslot="t1:i"><div id="t1-i"></div></div>
+        </div>
+        <div class="m-footer m-flex" data-mfooter="t1">
+          <div class="m-views no-sb" data-mviews="t1">
+            <button type="button" class="btn btn-sm pill active" data-mv="main">Signal</button>
+            <button type="button" class="btn btn-sm pill" data-mv="k">Gain K</button>
+            <button type="button" class="btn btn-sm pill" data-mv="e">Error</button>
+            <button type="button" class="btn btn-sm pill" data-mv="i">Innov</button>
+          </div>
+          <div class="m-play-grp">
+            <button type="button" class="btn btn-sm btn-pri mpp">&#9654;</button>
+            <button type="button" class="btn btn-sm pill mscrub" title="Toggle time scrubber">&#9201;</button>
+          </div>
+        </div>
+        <div id="t1-mplayer" class="m-scrub-box hidden m-block"></div>
+      </main>
+      <aside id="t1-ctrl" class="sim-dock"></aside>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: KINEMATICS ===================== -->
+  <section id="t2" class="panel hidden">
+    <div id="t2-bar" class="d-block"></div>
+    <div class="wb">
+      <main class="sim-stage">
+        <div id="t2-stats" class="kpi-bar no-sb"></div>
+        <div class="card card-tight vslot vslot-active" data-vslot="t2:pos">
+          <div id="t2-pos"></div>
+          <div id="t2-player" class="d-player d-flex"></div>
+        </div>
+        <div class="card card-tight vslot" data-vslot="t2:vel"><div id="t2-vel"></div></div>
+        <div class="diag-grid-2">
+          <div class="card card-tight vslot" data-vslot="t2:k"><div id="t2-k"></div></div>
+          <div class="card card-tight vslot" data-vslot="t2:e"><div id="t2-e"></div></div>
+        </div>
+        <div class="m-footer m-flex" data-mfooter="t2">
+          <div class="m-views no-sb" data-mviews="t2">
+            <button type="button" class="btn btn-sm pill active" data-mv="pos">Pos</button>
+            <button type="button" class="btn btn-sm pill" data-mv="vel">Vel</button>
+            <button type="button" class="btn btn-sm pill" data-mv="k">Gains</button>
+            <button type="button" class="btn btn-sm pill" data-mv="e">Error</button>
+          </div>
+          <div class="m-play-grp">
+            <button type="button" class="btn btn-sm btn-pri mpp">&#9654;</button>
+            <button type="button" class="btn btn-sm pill mscrub" title="Toggle time scrubber">&#9201;</button>
+          </div>
+        </div>
+        <div id="t2-mplayer" class="m-scrub-box hidden m-block"></div>
+      </main>
+      <aside id="t2-ctrl" class="sim-dock"></aside>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: 2D TRACKING ===================== -->
+  <section id="t3" class="panel hidden">
+    <div id="t3-bar" class="d-block"></div>
+    <div class="wb">
+      <main class="sim-stage">
+        <div id="t3-stats" class="kpi-bar no-sb"></div>
+        <div class="card card-tight vslot vslot-active" data-vslot="t3:xy">
+          <div class="chart-hdr">
+            <div class="chart-ttl">Plane View [m]</div>
+            <div id="t3-xylegend" class="chart-lg"></div>
+          </div>
+          <div id="t3-xy"></div>
+          <div id="t3-player" class="d-player d-flex"></div>
+        </div>
+        <div class="diag-grid-3">
+          <div class="card card-tight vslot" data-vslot="t3:e"><div id="t3-e"></div></div>
+          <div class="card card-tight vslot" data-vslot="t3:v"><div id="t3-v"></div></div>
+          <div class="card card-tight vslot" data-vslot="t3:k"><div id="t3-k"></div></div>
+        </div>
+        <div class="m-footer m-flex" data-mfooter="t3">
+          <div class="m-views no-sb" data-mviews="t3">
+            <button type="button" class="btn btn-sm pill active" data-mv="xy">Map</button>
+            <button type="button" class="btn btn-sm pill" data-mv="e">Error</button>
+            <button type="button" class="btn btn-sm pill" data-mv="v">Speed</button>
+            <button type="button" class="btn btn-sm pill" data-mv="k">Gains</button>
+          </div>
+          <div class="m-play-grp">
+            <button type="button" class="btn btn-sm btn-pri mpp">&#9654;</button>
+            <button type="button" class="btn btn-sm pill mscrub" title="Toggle time scrubber">&#9201;</button>
+          </div>
+        </div>
+        <div id="t3-mplayer" class="m-scrub-box hidden m-block"></div>
+      </main>
+      <aside id="t3-ctrl" class="sim-dock"></aside>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 5: SMARTPHONE TILT-BALL ===================== -->
+  <section id="t5" class="panel hidden">
+    <div class="wb">
+      <main class="sim-stage">
+        <div id="t5-stats" class="kpi-bar no-sb"></div>
+        <div class="card card-tight vslot vslot-active" data-vslot="t5:arena">
+          <div class="chart-hdr">
+            <div class="chart-ttl">Tilt Table [m]<span id="t5-mode-badge" class="tilt-badge">Auto</span></div>
+            <div id="t5-legend" class="chart-lg"></div>
+          </div>
+          <div id="t5-arena-wrap" class="tilt-arena-wrap">
+            <button type="button" id="t5-ios-btn" class="btn btn-pri btn-sm tilt-prompt hidden">&#128242; Tap to Enable Phone Tilt</button>
+            <div id="t5-imu-warn" class="tilt-warn hidden"><span id="t5-imu-warn-txt"></span><button type="button" id="t5-imu-warn-x" class="tilt-warn-x" title="Dismiss">&times;</button></div>
+            <div id="t5-arena"></div>
+          </div>
+        </div>
+        <div class="diag-grid-2">
+          <div class="card card-tight vslot" data-vslot="t5:e"><div id="t5-e"></div></div>
+          <div class="card card-tight vslot" data-vslot="t5:v"><div id="t5-v"></div></div>
+        </div>
+        <div class="m-footer tilt-footer" data-mfooter="t5">
+          <div class="m-views no-sb" data-mviews="t5">
+            <button type="button" class="btn btn-sm pill active" data-mv="arena">Arena</button>
+            <button type="button" class="btn btn-sm pill" data-mv="e">Error</button>
+            <button type="button" class="btn btn-sm pill" data-mv="v">Speed</button>
+          </div>
+          <div class="tilt-bar">
+            <button type="button" id="t5-btn-imu" class="btn btn-sm btn-pri" title="Enable device tilt sensor">&#128242;</button>
+            <button type="button" id="t5-btn-zero" class="btn btn-sm" title="Calibrate current angle as flat">Zero</button>
+            <button type="button" id="t5-btn-hold" class="btn btn-sm pill" title="Hold touch-drag tilt angle after releasing finger">Hold</button>
+            <button type="button" id="t5-btn-auto" class="btn btn-sm pill active" title="Toggle hands-free table rocking">Auto</button>
+            <button type="button" id="t5-btn-reset" class="btn btn-sm" title="Center ball and reset covariance">&#8634;</button>
+            <button type="button" id="t5-btn-pause" class="btn btn-sm" title="Pause or resume physics">&#9208;</button>
+          </div>
+        </div>
+      </main>
+      <aside id="t5-ctrl" class="sim-dock"></aside>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 4: THEORY ===================== -->
+  <section id="t4" class="panel hidden">
+    <div class="theory-grid">
+      <div class="theory-col"><div class="card">
+        <h2>The core idea</h2>
+        <p>The Kalman filter fuses two imperfect sources of information: a <b>prediction</b> from a physical model, and a noisy <b>measurement</b>. Each carries an uncertainty (variance). The filter takes an optimal weighted average &mdash; and that weight is the <b>Kalman gain K</b>.</p>
+        <p>Each step runs in a loop: <b>Predict</b> (advance state using physics, uncertainty grows by Q) &rarr; <b>Update</b> (pull toward measurement weighted by K, uncertainty shrinks).</p>
+      </div></div>
+      <div class="theory-col"><div class="card">
+        <h2>Equations</h2>
+        <div class="eq-box">
+          <div class="muted">// predict</div>
+          <div>x&#770;&#8315; = F&middot;x&#770; + B&middot;u</div>
+          <div>P&#8315; = F&middot;P&middot;F&#7488; + Q</div>
+          <div class="muted" style="margin-top:6px">// update</div>
+          <div>y = z &minus; H&middot;x&#770;&#8315; <span class="muted">(innovation / surprise)</span></div>
+          <div>S = H&middot;P&#8315;&middot;H&#7488; + R <span class="muted">(innovation covariance)</span></div>
+          <div>K = P&#8315;&middot;H&#7488;&middot;S&#8315;&sup1; <span class="muted">(Kalman gain)</span></div>
+          <div>x&#770; = x&#770;&#8315; + K&middot;y</div>
+          <div>P = (I &minus; K&middot;H)&middot;P&#8315;</div>
+        </div>
+      </div></div>
+      <div class="theory-col"><div class="card">
+        <h2>Scalar intuition (Q vs R)</h2>
+        <div class="eq-box" style="margin-bottom:8px">K = P&#8315; / (P&#8315; + R) &nbsp;&rarr;&nbsp; x&#770; = (1&minus;K)&middot;x&#770;&#8315; + K&middot;z</div>
+        <ul>
+          <li><b>R large</b> (noisy sensor) &rarr; K small &rarr; smooth estimate, slower response.</li>
+          <li><b>Q large</b> (unreliable model) &rarr; P&#8315; large &rarr; K large &rarr; fast response, tracks noise.</li>
+          <li><b>Scale invariance:</b> tap <b>&times;10</b> on BOTH Q and R &mdash; the estimate x&#770; stays identical; only the &plusmn;2&sigma; band scales up. Only <span class="mono">Q/R</span> sets steady-state K.</li>
+          <li>Effective averaging window: <span class="mono">&approx; 2/K &minus; 1</span> samples.</li>
+        </ul>
+      </div></div>
+      <div class="theory-col"><div class="card">
+        <h2>Parameter cheat sheet</h2>
+        <table class="tbl">
+          <tbody>
+            <tr><td class="mono">Q</td><td>Process noise variance: unmodeled forces, drift, or maneuvers per step.</td></tr>
+            <tr><td class="mono">R</td><td>Measurement noise variance: sensor jitter (datasheet or static test).</td></tr>
+            <tr><td class="mono">P&#8320;, x&#770;&#8320;</td><td>Initial guess and initial uncertainty. Large P&#8320; lets first measurements dominate.</td></tr>
+            <tr><td class="mono">P</td><td>Filter's <i>internal belief</i> of its own error. Accurate only when Q and R match reality.</td></tr>
+            <tr><td class="mono">K</td><td>Optimal blend weight from P&#8315; and R. Fixed-gain / &alpha;-&beta; filters hard-code K instead.</td></tr>
+            <tr><td class="mono">y, S</td><td>Innovation and predicted variance. Consistency (% inside &plusmn;2&radic;S) diagnoses tuning.</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <div class="theory-col"><div class="card">
+        <h2>Tuning &amp; diagnostics</h2>
+        <ul>
+          <li><b>Consistency &approx; 95%:</b> innovations match &plusmn;2&radic;S &mdash; well-calibrated filter.</li>
+          <li><b>&lt; 85% (overconfident):</b> Q or R too small &mdash; underestimates error.</li>
+          <li><b>&gt; 98.5% (too pessimistic):</b> Q or R too large &mdash; bands needlessly wide.</li>
+          <li><b>One-sided drift:</b> missing physics (trend, gravity, centripetal turn). Fix the model or add control input <span class="mono">u</span>.</li>
+        </ul>
+      </div></div>
+      <div class="theory-col"><div class="card">
+        <h2>Models used in this lab</h2>
+        <div class="eq-box">
+          <div><b>1D Scalar:</b> F=1, H=1, scalar Q, R</div>
+          <div style="margin-top:6px"><b>Kinematics:</b> F=[[1,&Delta;t],[0,1]], B=[&Delta;t&sup2;/2, &Delta;t]&#7488;<br>Q = q&middot;[[&Delta;t&#8308;/4, &Delta;t&sup3;/2],[&Delta;t&sup3;/2, &Delta;t&sup2;]] &middot; H = [1 0], [0 1], or I</div>
+          <div style="margin-top:6px"><b>2D Tracking:</b> 4-state [x, y, vx, vy] constant velocity<br>GPS: linear H &middot; Radar: h(x)=[&radic;(x&sup2;+y&sup2;), atan2(y,x)], EKF Jacobian H=&part;h/&part;x</div>
+          <div style="margin-top:6px"><b>Smartphone Tilt-Ball:</b> 2D [x, y, vx, vy] live multi-sensor fusion (Camera + Radar EKF + 3-Anchor UWB EKF + Doppler + IMU u)</div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* Strict ES5-compatible: runs in Chrome, Safari, Firefox, Edge, IE11 / Edge IE Mode,
+   iOS, Android, and Antigravity. 100% offline with zero external dependencies. */
+(function () {
+"use strict";
+
+// ======================= ES5 compatibility helpers =======================
+var LN10 = Math.LN10;
+function log10(x) { return Math.log(x) / LN10; }
+function hypot2(a, b) { return Math.sqrt(a * a + b * b); }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function imul32(a, b) {
+  var ah = (a >>> 16) & 0xffff, al = a & 0xffff;
+  var bh = (b >>> 16) & 0xffff, bl = b & 0xffff;
+  return ((al * bl) + (((ah * bl + al * bh) << 16) >>> 0)) | 0;
+}
+function assignObj(dst, src) {
+  if (!src) return dst;
+  for (var k in src) { if (Object.prototype.hasOwnProperty.call(src, k)) dst[k] = src[k]; }
+  return dst;
+}
+function copyArr(a) {
+  var out = new Array(a.length);
+  for (var i = 0; i < a.length; i++) out[i] = a[i];
+  return out;
+}
+function newArr(n, fillVal) {
+  var out = new Array(n);
+  var v = fillVal === undefined ? 0 : fillVal;
+  for (var i = 0; i < n; i++) out[i] = v;
+  return out;
+}
+function mapArr(a, fn) {
+  var out = new Array(a.length);
+  for (var i = 0; i < a.length; i++) out[i] = fn(a[i], i);
+  return out;
+}
+function hasClass(el, cls) {
+  return (' ' + el.className + ' ').indexOf(' ' + cls + ' ') !== -1;
+}
+function addClass(el, cls) {
+  if (!hasClass(el, cls)) el.className = (el.className ? el.className + ' ' : '') + cls;
+}
+function remClass(el, cls) {
+  el.className = (' ' + el.className + ' ').replace(new RegExp(' ' + cls + ' ', 'g'), ' ').replace(/^\s+|\s+$/g, '');
+}
+function setClass(el, cls, on) { if (on) addClass(el, cls); else remClass(el, cls); }
+var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+var caf = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
+
+function mulberry32(a) {
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    var t = imul32(a ^ (a >>> 15), 1 | a);
+    t = (t + imul32(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function normals(seed, n) {
+  var r = mulberry32(seed), a = new Array(n);
+  for (var i = 0; i < n; i++) {
+    var u = 0; while (u === 0) u = r();
+    var v = r();
+    a[i] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  return a;
+}
+function uniforms(seed, n) {
+  var r = mulberry32(seed), a = new Array(n);
+  for (var i = 0; i < n; i++) a[i] = r();
+  return a;
+}
+function fmt(v) {
+  if (v == null || !isFinite(v)) return '\u2014';
+  var a = Math.abs(v);
+  if (a === 0) return '0';
+  if (a < 0.001 || a >= 1e5) return v.toExponential(1);
+  if (a >= 100) return v.toFixed(0);
+  if (a >= 10) return v.toFixed(1);
+  if (a >= 1) return v.toFixed(2);
+  return v.toPrecision(2);
+}
+function fvar(v) { return fmt(v) + ' (\u03c3=' + fmt(Math.sqrt(Math.max(v, 0))) + ')'; }
+function rmse(a, b) {
+  var s = 0, c = 0;
+  for (var i = 0; i < a.length; i++) {
+    var d = a[i] - b[i];
+    if (isFinite(d)) { s += d * d; c++; }
+  }
+  return c ? Math.sqrt(s / c) : NaN;
+}
+function rmsFinite(a) {
+  var s = 0, c = 0;
+  for (var i = 0; i < a.length; i++) { if (isFinite(a[i])) { s += a[i] * a[i]; c++; } }
+  return c ? Math.sqrt(s / c) : NaN;
+}
+function maxFinite(a) {
+  var m = -Infinity;
+  for (var i = 0; i < a.length; i++) { if (isFinite(a[i]) && a[i] > m) m = a[i]; }
+  return isFinite(m) ? m : NaN;
+}
+function wrapAng(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+
+// Small matrix helpers (pure ES5)
+function mm(A, B) {
+  var rows = A.length, cols = B[0].length, inner = B.length, out = new Array(rows);
+  for (var i = 0; i < rows; i++) {
+    var row = new Array(cols);
+    for (var j = 0; j < cols; j++) {
+      var s = 0;
+      for (var k = 0; k < inner; k++) s += A[i][k] * B[k][j];
+      row[j] = s;
+    }
+    out[i] = row;
+  }
+  return out;
+}
+function tr(A) {
+  var r = A.length, c = A[0].length, out = new Array(c);
+  for (var j = 0; j < c; j++) {
+    var row = new Array(r);
+    for (var i = 0; i < r; i++) row[i] = A[i][j];
+    out[j] = row;
+  }
+  return out;
+}
+function madd(A, B) {
+  var out = new Array(A.length);
+  for (var i = 0; i < A.length; i++) {
+    var row = new Array(A[i].length);
+    for (var j = 0; j < A[i].length; j++) row[j] = A[i][j] + B[i][j];
+    out[i] = row;
+  }
+  return out;
+}
+function msub(A, B) {
+  var out = new Array(A.length);
+  for (var i = 0; i < A.length; i++) {
+    var row = new Array(A[i].length);
+    for (var j = 0; j < A[i].length; j++) row[j] = A[i][j] - B[i][j];
+    out[i] = row;
+  }
+  return out;
+}
+function eye(n) {
+  var out = new Array(n);
+  for (var i = 0; i < n; i++) {
+    var row = new Array(n);
+    for (var j = 0; j < n; j++) row[j] = i === j ? 1 : 0;
+    out[i] = row;
+  }
+  return out;
+}
+function inv2(A) {
+  var d = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+  if (Math.abs(d) < 1e-12) d = d < 0 ? -1e-12 : 1e-12;
+  return [[A[1][1] / d, -A[0][1] / d], [-A[1][0] / d, A[0][0] / d]];
+}
+function sym(A) {
+  var n = A.length, out = new Array(n);
+  for (var i = 0; i < n; i++) {
+    var row = new Array(n);
+    for (var j = 0; j < n; j++) row[j] = 0.5 * (A[i][j] + A[j][i]);
+    out[i] = row;
+  }
+  return out;
+}
+function kfUpdate(x, P, y, H, R, Kfixed) {
+  var Ht = tr(H);
+  var S = madd(mm(mm(H, P), Ht), R);
+  var Si = S.length === 1 ? [[1 / S[0][0]]] : inv2(S);
+  var K = Kfixed || mm(mm(P, Ht), Si);
+  var xn = new Array(x.length);
+  for (var i = 0; i < x.length; i++) {
+    var acc = x[i];
+    for (var j = 0; j < y.length; j++) acc += K[i][j] * y[j];
+    xn[i] = acc;
+  }
+  var IKH = msub(eye(x.length), mm(K, H));
+  var Pn = sym(madd(mm(mm(IKH, P), tr(IKH)), mm(mm(K, R), tr(K))));
+  var nis = 0;
+  for (var a = 0; a < y.length; a++) {
+    for (var b = 0; b < y.length; b++) nis += y[a] * Si[a][b] * y[b];
+  }
+  return { x: xn, P: Pn, K: K, S: S, nis: nis };
+}
+
+// ======================= toast =======================
+var toastTimer = null;
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.opacity = '1';
+  el.style.transform = 'translate(-50%, 0)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () {
+    el.style.opacity = '0';
+    el.style.transform = 'translate(-50%, -4px)';
+  }, 1600);
+}
+
+// ======================= theme colors =======================
+var C = {};
+function cssVar(n, f) {
+  try {
+    if (window.getComputedStyle) {
+      var v = window.getComputedStyle(document.documentElement).getPropertyValue(n);
+      if (v) { v = v.replace(/^\s+|\s+$/g, ''); if (v) return v; }
+    }
+  } catch (e) {}
+  return f;
+}
+function loadColors() {
+  C = {
+    fg: cssVar('--foreground', '#0f172a'),
+    muted: cssVar('--muted-foreground', '#64748b'),
+    grid: cssVar('--border', 'rgba(128,128,128,0.3)'),
+    est: cssVar('--chart-1', '#2563eb'),
+    truth: cssVar('--chart-2', '#059669'),
+    meas: cssVar('--chart-3', '#d97706'),
+    alt: cssVar('--chart-4', '#dc2626'),
+    alt2: cssVar('--chart-5', '#7c3aed'),
+    ok: cssVar('--success', '#16a34a'),
+    warn: cssVar('--warning', '#d97706'),
+    bad: cssVar('--error', '#dc2626')
+  };
+}
+(function ensureStandaloneTheme() {
+  var root = document.documentElement;
+  if (!root.style || !root.style.setProperty) { loadColors(); return; }
+  if (cssVar('--primary', '')) { loadColors(); return; }
+  var mq = null;
+  try { mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null; } catch (e) {}
+  function apply() {
+    var dark = !!(mq && mq.matches);
+    var pal = dark ? {
+      '--background': '#0f172a', '--content': '#0f172a', '--card': '#1e293b', '--sidebar': '#1e293b',
+      '--border': '#334155', '--card-border': '#334155', '--foreground': '#f1f5f9', '--muted-foreground': '#94a3b8',
+      '--primary': '#3b82f6', '--primary-foreground': '#ffffff', '--secondary': '#334155', '--secondary-foreground': '#f1f5f9',
+      '--accent': '#334155', '--link': '#60a5fa', '--success': '#10b981', '--warning': '#f59e0b', '--error': '#ef4444',
+      '--chart-1': '#60a5fa', '--chart-2': '#34d399', '--chart-3': '#fbbf24', '--chart-4': '#f87171', '--chart-5': '#c084fc'
+    } : {
+      '--background': '#f8fafc', '--content': '#f8fafc', '--card': '#ffffff', '--sidebar': '#ffffff',
+      '--border': '#e2e8f0', '--card-border': '#e2e8f0', '--foreground': '#0f172a', '--muted-foreground': '#64748b',
+      '--primary': '#2563eb', '--primary-foreground': '#ffffff', '--secondary': '#f1f5f9', '--secondary-foreground': '#0f172a',
+      '--accent': '#f1f5f9', '--link': '#2563eb', '--success': '#16a34a', '--warning': '#d97706', '--error': '#dc2626',
+      '--chart-1': '#2563eb', '--chart-2': '#059669', '--chart-3': '#d97706', '--chart-4': '#dc2626', '--chart-5': '#7c3aed'
+    };
+    for (var k in pal) { if (Object.prototype.hasOwnProperty.call(pal, k)) root.style.setProperty(k, pal[k]); }
+    loadColors();
+  }
+  apply();
+  if (mq) {
+    var onMq = function () { apply(); refreshAllTabs(); };
+    if (mq.addEventListener) mq.addEventListener('change', onMq);
+    else if (mq.addListener) mq.addListener(onMq);
+  }
+})();
+loadColors();
+
+// ======================= smooth touch-first slider (ES5) =======================
+function createSlider(host, opts) {
+  var min = opts.min, max = opts.max, step = opts.step || 0;
+  var val = opts.value !== undefined ? opts.value : min;
+  var el = document.createElement('div');
+  el.className = 'kfs' + (opts.className ? ' ' + opts.className : '');
+  el.setAttribute('role', 'slider');
+  el.tabIndex = 0;
+  el.innerHTML = '<div class="kfs-inner"><div class="kfs-track"><div class="kfs-fill"></div></div><div class="kfs-thumb"></div></div>';
+  host.appendChild(el);
+  var track = el.querySelector('.kfs-track');
+  var fill = el.querySelector('.kfs-fill');
+  var thumb = el.querySelector('.kfs-thumb');
+
+  function renderVal() {
+    var pct = max > min ? clamp((val - min) / (max - min) * 100, 0, 100) : 0;
+    fill.style.width = pct + '%';
+    thumb.style.left = pct + '%';
+    el.setAttribute('aria-valuemin', String(min));
+    el.setAttribute('aria-valuemax', String(max));
+    el.setAttribute('aria-valuenow', String(val));
+  }
+  function setValue(v) { val = clamp(v, min, max); renderVal(); }
+  function valFromX(clientX) {
+    var r = track.getBoundingClientRect();
+    var w = r.width > 0 ? r.width : 200;
+    var ratio = clamp((clientX - r.left) / w, 0, 1);
+    var v = min + ratio * (max - min);
+    if (step > 0) v = Math.round((v - min) / step) * step + min;
+    return clamp(v, min, max);
+  }
+
+  var rafId = 0, dirty = false;
+  function emitNow() {
+    if (rafId) { caf(rafId); rafId = 0; }
+    dirty = false;
+    if (opts.onCommit) opts.onCommit(val);
+    else if (opts.onInput) opts.onInput(val);
+  }
+  function emitSmooth() {
+    if (opts.onPreview) opts.onPreview(val);
+    dirty = true;
+    if (!rafId) {
+      rafId = raf(function () {
+        rafId = 0;
+        if (dirty) { dirty = false; if (opts.onInput) opts.onInput(val); }
+      });
+    }
+  }
+  function applyX(clientX, immediate) {
+    var nv = valFromX(clientX);
+    if (nv === val && !immediate) return;
+    val = nv;
+    renderVal();
+    if (immediate) { if (opts.onPreview) opts.onPreview(val); emitNow(); }
+    else emitSmooth();
+  }
+
+  var lastTouch = 0, tid = null, mode = null, sx = 0, sy = 0;
+  function findTouch(list, id) {
+    for (var i = 0; i < list.length; i++) { if (list[i].identifier === id) return list[i]; }
+    return null;
+  }
+  function addOpt(target, ev, fn) {
+    try { target.addEventListener(ev, fn, { passive: false }); }
+    catch (e) { target.addEventListener(ev, fn, false); }
+  }
+  addOpt(el, 'touchstart', function (e) {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    lastTouch = (new Date()).getTime();
+    var t = e.changedTouches[0];
+    tid = t.identifier; sx = t.clientX; sy = t.clientY;
+    var r = track.getBoundingClientRect();
+    var pct = max > min ? clamp((val - min) / (max - min), 0, 1) : 0;
+    var thumbX = r.left + pct * r.width;
+    if (Math.abs(t.clientX - thumbX) <= 36) {
+      mode = 'drag';
+      addClass(el, 'dragging');
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+    } else {
+      mode = 'pending';
+    }
+  });
+  addOpt(el, 'touchmove', function (e) {
+    if (tid == null || mode === 'scroll') return;
+    var t = findTouch(e.changedTouches, tid);
+    if (!t) return;
+    lastTouch = (new Date()).getTime();
+    if (mode === 'pending') {
+      var dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy);
+      if (dy > 8 && dy > dx * 1.15) { mode = 'scroll'; return; }
+      if (dx >= 3) { mode = 'drag'; addClass(el, 'dragging'); }
+      else return;
+    }
+    if (mode === 'drag') {
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      applyX(t.clientX, false);
+    }
+  });
+  function endTouch(e) {
+    if (tid == null) return;
+    var t = findTouch(e.changedTouches, tid);
+    if (!t) return;
+    lastTouch = (new Date()).getTime();
+    if (mode === 'pending') applyX(t.clientX, true);
+    else if (mode === 'drag' && dirty) emitNow();
+    tid = null; mode = null; remClass(el, 'dragging');
+  }
+  addOpt(el, 'touchend', endTouch);
+  addOpt(el, 'touchcancel', endTouch);
+
+  el.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || ((new Date()).getTime() - lastTouch) < 500) return;
+    if (e.preventDefault) e.preventDefault();
+    addClass(el, 'dragging');
+    applyX(e.clientX, false);
+    function onMove(ev) { if (ev.preventDefault) ev.preventDefault(); applyX(ev.clientX, false); }
+    function onUp() {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      remClass(el, 'dragging');
+      if (dirty) emitNow();
+    }
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  });
+
+  el.addEventListener('keydown', function (e) {
+    var st = step > 0 ? step : (max - min) / 100;
+    var k = e.key || e.keyCode;
+    var dv = 0;
+    if (k === 'ArrowRight' || k === 'ArrowUp' || k === 'Right' || k === 'Up' || k === 39 || k === 38) dv = st;
+    else if (k === 'ArrowLeft' || k === 'ArrowDown' || k === 'Left' || k === 'Down' || k === 37 || k === 40) dv = -st;
+    else if (k === 'PageUp' || k === 33) dv = st * 10;
+    else if (k === 'PageDown' || k === 34) dv = -st * 10;
+    else return;
+    if (e.preventDefault) e.preventDefault();
+    val = clamp(val + dv, min, max); renderVal();
+    if (opts.onPreview) opts.onPreview(val);
+    emitNow();
+  });
+
+  renderVal();
+  return { el: el, setValue: setValue, getValue: function () { return val; } };
+}
+
+function ratioBadge(assumed, truthVar) {
+  if (!(truthVar > 0)) return '';
+  var r = assumed / truthVar;
+  if (r >= 0.75 && r <= 1.35) return '<span style="color:' + C.ok + '">\u2248 truth</span>';
+  var txt = r > 1 ? '\u00d7' + fmt(r) + ' truth' : '\u00f7' + fmt(1 / r) + ' truth';
+  var col = (r > 5 || r < 0.2) ? C.bad : C.warn;
+  return '<span style="color:' + col + '">' + txt + '</span>';
+}
+
+// ======================= charts (ES5 + IE11 safe) =======================
+function niceTicks(a, b, n) {
+  var span = b - a;
+  if (!(span > 0)) return { t: [a], dec: 2 };
+  var s0 = span / Math.max(1, n);
+  var m = Math.pow(10, Math.floor(log10(s0)));
+  var r = s0 / m;
+  var st = (r < 1.5 ? 1 : (r < 3.5 ? 2 : (r < 7.5 ? 5 : 10))) * m;
+  var t = [];
+  for (var v = Math.ceil(a / st) * st; v <= b + st * 1e-6; v += st) {
+    t.push(Math.abs(v) < st * 1e-9 ? 0 : v);
+  }
+  return { t: t, dec: Math.max(0, -Math.floor(log10(st) + 1e-9)) };
+}
+function swatch(s) {
+  var c = s.color;
+  if (s.type === 'dots') return '<span style="width:7px;height:7px;border-radius:50%;background:' + c + ';display:inline-block;margin-right:4px"></span>';
+  if (s.type === 'band' || s.type === 'shade') return '<span style="width:12px;height:9px;background:' + c + ';opacity:0.3;display:inline-block;border-radius:2px;margin-right:4px"></span>';
+  return '<span style="width:14px;height:0;border-top:2px ' + (s.dash ? 'dashed' : 'solid') + ' ' + c + ';display:inline-block;margin-right:4px"></span>';
+}
+function setDash(ctx, arr) { if (ctx.setLineDash) ctx.setLineDash(arr); }
+
+function Chart(host, o) {
+  o = o || {};
+  this.h = o.h || 170;
+  this.ylog = !!o.ylog;
+  this.onHover = o.onHover || null;
+  this.onClickIdx = o.onClickIdx || null;
+  this.lockedRange = null;
+  this.lastRange = null;
+  this.hoverIdx = null;
+  host.innerHTML = '<div class="chart-hdr"><div class="chart-ttl trunc"></div><div class="chart-hv mono trunc hidden"></div><div class="chart-lg"></div></div><div class="cw" style="height:' + this.h + 'px;--ch:' + this.h + 'px"><canvas></canvas></div>';
+  this.ttl = host.querySelector('.chart-ttl');
+  this.ttl.innerHTML = o.title || '';
+  this.hv = host.querySelector('.chart-hv');
+  this.lg = host.querySelector('.chart-lg');
+  this.wrap = host.querySelector('.cw');
+  this.cv = host.querySelector('canvas');
+  var self = this;
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(function () { self.draw(); }).observe(this.wrap);
+  }
+  function idxFromX(clientX) {
+    if (!self.d || !self._geom) return null;
+    var rect = self.cv.getBoundingClientRect();
+    var mx = clientX - rect.left, g = self._geom;
+    if (mx < g.L - 10 || mx > g.L + g.pw + 10) return null;
+    return clamp(Math.round((mx - g.L) / g.pw * (g.n - 1)), 0, g.n - 1);
+  }
+  this.cv.addEventListener('mousemove', function (e) {
+    var idx = idxFromX(e.clientX);
+    if (self.onHover) self.onHover(idx);
+  });
+  this.cv.addEventListener('mouseleave', function () {
+    if (self.onHover) self.onHover(null);
+  });
+  this.cv.addEventListener('click', function (e) {
+    var idx = idxFromX(e.clientX);
+    if (idx != null && self.onClickIdx) self.onClickIdx(idx);
+  });
+  function addOpt(ev, fn) {
+    try { self.cv.addEventListener(ev, fn, { passive: false }); }
+    catch (e) { self.cv.addEventListener(ev, fn, false); }
+  }
+  addOpt('touchstart', function (e) {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var idx = idxFromX(e.changedTouches[0].clientX);
+    if (idx != null && self.onHover) self.onHover(idx);
+  });
+  addOpt('touchmove', function (e) {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    if (e.preventDefault) e.preventDefault();
+    var idx = idxFromX(e.changedTouches[0].clientX);
+    if (self.onHover) self.onHover(idx);
+  });
+  addOpt('touchend', function () { if (self.onHover) self.onHover(null); });
+  addOpt('touchcancel', function () { if (self.onHover) self.onHover(null); });
+}
+Chart.prototype.setTitle = function (h) { if (this._t !== h) { this._t = h; this.ttl.innerHTML = h; } };
+Chart.prototype.lock = function (on) { this.lockedRange = (on && this.lastRange) ? [this.lastRange[0], this.lastRange[1]] : null; this.draw(); };
+Chart.prototype.setHover = function (idx) { this.hoverIdx = idx; this.updateHoverReadout(); this.draw(); };
+Chart.prototype.updateHoverReadout = function () {
+  var d = this.d, idx = this.hoverIdx;
+  if (!d || idx == null || idx < 0 || idx >= d.x.length) {
+    addClass(this.hv, 'hidden'); remClass(this.lg, 'hidden'); return;
+  }
+  var parts = ['<span class="muted">' + (d.xLabel || 't') + '=' + fmt(d.x[idx]) + '</span>'];
+  for (var i = 0; i < d.series.length; i++) {
+    var s = d.series[i];
+    if (!s.y || !s.hoverLabel) continue;
+    var v = s.y[idx];
+    if (isFinite(v)) parts.push('<span style="color:' + s.color + '">' + s.hoverLabel + ':' + fmt(v) + '</span>');
+  }
+  this.hv.innerHTML = parts.join(' \u00b7 ');
+  remClass(this.hv, 'hidden'); addClass(this.lg, 'hidden');
+};
+Chart.prototype.set = function (d) {
+  this.d = d;
+  var parts = [], keyParts = [];
+  for (var i = 0; i < d.series.length; i++) {
+    var s = d.series[i];
+    keyParts.push((s.label || '') + '|' + s.type + '|' + s.color + '|' + (!!s.dash));
+    if (s.label) parts.push('<span class="lg-item">' + swatch(s) + s.label + '</span>');
+  }
+  var key = keyParts.join(';');
+  if (key !== this.key) { this.key = key; this.lg.innerHTML = parts.join(''); }
+  this.updateHoverReadout();
+  this.draw();
+};
+Chart.prototype.draw = function () {
+  var d = this.d; if (!d) return;
+  var W = this.wrap.clientWidth; if (!W) return;
+  var H = this.wrap.clientHeight || this.h; if (!H) return;
+  var dpr = window.devicePixelRatio || 1, cv = this.cv;
+  var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var L = 42, R = 6, T = 5, B = 18, pw = W - L - R, ph = H - T - B;
+  if (pw < 20 || ph < 20) return;
+  var xs = d.x, n = xs.length, x0 = xs[0], x1 = xs[n - 1];
+  this._geom = { L: L, pw: pw, n: n };
+  var log = this.ylog;
+  function tf(v) { return log ? (v > 0 ? log10(v) : NaN) : v; }
+  var lo, hi, i, s;
+  if (this.lockedRange) { lo = this.lockedRange[0]; hi = this.lockedRange[1]; }
+  else {
+    lo = Infinity; hi = -Infinity;
+    var acc = function (v) { var t = tf(v); if (isFinite(t)) { if (t < lo) lo = t; if (t > hi) hi = t; } };
+    for (i = 0; i < d.series.length; i++) {
+      s = d.series[i];
+      var inc = s.range !== undefined ? s.range : (s.type === 'line' || s.type === 'dots');
+      if (!inc) continue;
+      if (s.y) for (var k = 0; k < n; k++) acc(s.y[k]);
+      if (s.lo) for (var k2 = 0; k2 < n; k2++) { acc(s.lo[k2]); acc(s.hi[k2]); }
+      if (s.type === 'hline') acc(s.v);
+    }
+    if (d.include) for (i = 0; i < d.include.length; i++) acc(d.include[i]);
+    if (!isFinite(lo)) { lo = -1; hi = log ? 0 : 1; }
+    if (hi - lo < 1e-9) { var c0 = lo, dd = log ? 0.5 : Math.max(1e-3, Math.abs(c0) * 0.1); lo = c0 - dd; hi = c0 + dd; }
+    var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  }
+  this.lastRange = [lo, hi];
+  function X(v) { return L + (v - x0) / (x1 - x0) * pw; }
+  function Y(v) { return T + (hi - tf(v)) / (hi - lo) * ph; }
+  function cy(v) { return Math.max(T - 2000, Math.min(T + ph + 2000, v)); }
+
+  ctx.font = '12px sans-serif'; ctx.lineWidth = 1; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  var yt, yd;
+  if (log) {
+    yt = [];
+    for (var e = Math.ceil(lo); e <= Math.floor(hi); e++) yt.push(Math.pow(10, e));
+    if (!yt.length) yt.push(Math.pow(10, (lo + hi) / 2));
+  } else {
+    var nt = niceTicks(lo, hi, Math.max(2, Math.round(ph / 38)));
+    yt = nt.t; yd = nt.dec;
+  }
+  for (i = 0; i < yt.length; i++) {
+    var yy = Math.round(Y(yt[i])) + 0.5;
+    ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillText(log ? fmt(yt[i]) : yt[i].toFixed(Math.min(yd, 5)), L - 4, yy);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  var xt = niceTicks(x0, x1, Math.max(2, Math.round(pw / 72)));
+  for (i = 0; i < xt.t.length; i++) {
+    var xx = Math.round(X(xt.t[i])) + 0.5;
+    ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T + ph); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillText(xt.t[i].toFixed(xt.dec), xx, T + ph + 3);
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  var cur = d.cursor == null ? n - 1 : clamp(Math.floor(d.cursor), 0, n - 1);
+  for (var si = 0; si < d.series.length; si++) {
+    s = d.series[si];
+    ctx.globalAlpha = s.alpha !== undefined ? s.alpha : 1;
+    ctx.strokeStyle = ctx.fillStyle = s.color;
+    ctx.lineWidth = s.w || 1.5;
+    setDash(ctx, s.dash ? [5, 4] : []);
+    if (s.type === 'shade') {
+      ctx.globalAlpha = s.alpha !== undefined ? s.alpha : 0.13;
+      i = 0;
+      while (i <= cur) {
+        if (s.mask[i]) {
+          var j = i; while (j + 1 <= cur && s.mask[j + 1]) j++;
+          var xa = X(xs[i]), xb = X(xs[Math.min(n - 1, j + 1)]);
+          ctx.fillRect(xa, T, Math.max(1, xb - xa), ph); i = j + 1;
+        } else i++;
+      }
+    } else if (s.type === 'band') {
+      ctx.globalAlpha = s.alpha !== undefined ? s.alpha : 0.17;
+      ctx.beginPath(); var st = false;
+      for (i = 0; i <= cur; i++) {
+        var yv = Y(s.hi[i]); if (!isFinite(yv)) continue;
+        var xv = X(xs[i]);
+        if (st) ctx.lineTo(xv, cy(yv)); else { ctx.moveTo(xv, cy(yv)); st = true; }
+      }
+      for (i = cur; i >= 0; i--) {
+        var yv2 = Y(s.lo[i]); if (!isFinite(yv2)) continue;
+        ctx.lineTo(X(xs[i]), cy(yv2));
+      }
+      ctx.closePath(); ctx.fill();
+    } else if (s.type === 'line') {
+      ctx.beginPath(); var pen = false;
+      for (i = 0; i <= cur; i++) {
+        var yv3 = Y(s.y[i]); if (!isFinite(yv3)) { pen = false; continue; }
+        var xv3 = X(xs[i]);
+        if (pen) ctx.lineTo(xv3, cy(yv3)); else { ctx.moveTo(xv3, cy(yv3)); pen = true; }
+      }
+      ctx.stroke();
+    } else if (s.type === 'dots') {
+      var rad = s.r || 2;
+      for (i = 0; i <= cur; i++) {
+        var yv4 = Y(s.y[i]); if (!isFinite(yv4)) continue;
+        ctx.beginPath(); ctx.arc(X(xs[i]), yv4, rad, 0, 6.2832); ctx.fill();
+      }
+    } else if (s.type === 'hline') {
+      var yv5 = Y(s.v);
+      if (isFinite(yv5)) { ctx.beginPath(); ctx.moveTo(L, yv5); ctx.lineTo(L + pw, yv5); ctx.stroke(); }
+    }
+  }
+  ctx.globalAlpha = 1; setDash(ctx, []);
+  if (cur < n - 1) {
+    ctx.strokeStyle = C.fg; ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.moveTo(X(xs[cur]), T); ctx.lineTo(X(xs[cur]), T + ph); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (this.hoverIdx != null && this.hoverIdx <= cur) {
+    var hx = X(xs[this.hoverIdx]);
+    ctx.strokeStyle = C.fg; ctx.globalAlpha = 0.5; setDash(ctx, [2, 2]);
+    ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, T + ph); ctx.stroke(); setDash(ctx, []);
+    for (si = 0; si < d.series.length; si++) {
+      s = d.series[si];
+      if (!s.y || !s.hoverLabel) continue;
+      var hy = Y(s.y[this.hoverIdx]);
+      if (isFinite(hy) && hy >= T && hy <= T + ph) {
+        ctx.globalAlpha = 1; ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(hx, hy, 3.5, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  ctx.strokeStyle = C.grid; ctx.strokeRect(L + 0.5, T + 0.5, pw - 1, ph - 1);
+};
+
+// ======================= desktop top scenario + preset bar =======================
+function buildDesktopBar(host, P, cfg, onChange, onPreset) {
+  host.className = 'card sbar d-block';
+  var i, scenOpts = '', sensHtml = '', presetHtml = '';
+  for (i = 0; i < cfg.scens.length; i++) scenOpts += '<option value="' + cfg.scens[i][0] + '">' + cfg.scens[i][1] + '</option>';
+  if (cfg.sensors) {
+    var sOpts = '';
+    for (i = 0; i < cfg.sensors.length; i++) sOpts += '<option value="' + cfg.sensors[i][0] + '">' + cfg.sensors[i][1] + '</option>';
+    sensHtml = '<label class="sbar-lbl"><span class="muted">Sensor</span><select class="sel sb-sens">' + sOpts + '</select></label>';
+  }
+  for (i = 0; i < cfg.presets.length; i++) {
+    presetHtml += '<button type="button" class="btn btn-pill pr-btn" data-pi="' + i + '" title="' + (cfg.presets[i].note || '') + '">' + cfg.presets[i].label + '</button>';
+  }
+  host.innerHTML = '<div class="sbar-row"><div class="sbar-left"><label class="sbar-lbl"><span class="muted">' + (cfg.scenLabel || 'Scenario') + '</span><select class="sel sb-scen">' + scenOpts + '</select></label>' + sensHtml + '</div><div class="sbar-presets no-sb"><span class="muted" style="font-size:12px;flex-shrink:0">Presets:</span>' + presetHtml + '</div></div><div class="sbar-note hidden"></div>';
+  var sEl = host.querySelector('.sb-scen');
+  var mEl = host.querySelector('.sb-sens');
+  var nEl = host.querySelector('.sbar-note');
+  function sync() { sEl.value = P[cfg.scenKey || 'scen']; if (mEl) mEl.value = P[cfg.sensKey || 'meas']; }
+  function setNote(txt) {
+    if (txt) { nEl.innerHTML = txt; remClass(nEl, 'hidden'); }
+    else addClass(nEl, 'hidden');
+  }
+  sEl.onchange = function () { P[cfg.scenKey || 'scen'] = sEl.value; setNote(''); onChange('scen'); };
+  if (mEl) mEl.onchange = function () { P[cfg.sensKey || 'meas'] = mEl.value; setNote(''); onChange('meas'); };
+  var pBtns = host.querySelectorAll('.pr-btn');
+  for (i = 0; i < pBtns.length; i++) {
+    (function (b) {
+      b.onclick = function () {
+        var pr = cfg.presets[parseInt(b.getAttribute('data-pi'), 10)];
+        onPreset(pr);
+        setNote('<b>' + pr.label + ':</b> ' + pr.note);
+      };
+    })(pBtns[i]);
+  }
+  sync();
+  return { sync: sync, setNote: setNote };
+}
+
+// ======================= unified mobile + desktop control dock =======================
+function buildDock(root, P, groups, mobileCfg, onChange, onPreset) {
+  var refs = [];
+  root.innerHTML = '';
+  var dl = (mobileCfg && mobileCfg.deckLabels) ? mobileCfg.deckLabels : ['&#127899; Filter', '&#127757; Scene', '&#9889; Presets'];
+  var mTabs = document.createElement('div');
+  mTabs.className = 'm-tabs m-grid';
+  mTabs.innerHTML = '<button type="button" class="btn pill m-tab mtab active" data-dk="filter">' + dl[0] + '</button><button type="button" class="btn pill m-tab mtab" data-dk="scene">' + dl[1] + '</button><button type="button" class="btn pill m-tab mtab" data-dk="presets">' + dl[2] + '</button>';
+  root.appendChild(mTabs);
+
+  var bodyWrap = document.createElement('div');
+  bodyWrap.className = 'sim-dock-body';
+  root.appendChild(bodyWrap);
+
+  var activeDeck = 'filter';
+  function syncDeckTabs() {
+    var btns = mTabs.querySelectorAll('.mtab');
+    for (var i = 0; i < btns.length; i++) setClass(btns[i], 'active', btns[i].getAttribute('data-dk') === activeDeck);
+    var decks = bodyWrap.querySelectorAll('[data-deck]');
+    for (var j = 0; j < decks.length; j++) setClass(decks[j], 'deck-active', decks[j].getAttribute('data-deck') === activeDeck);
+  }
+  var mTabBtns = mTabs.querySelectorAll('.mtab');
+  for (var ti = 0; ti < mTabBtns.length; ti++) {
+    (function (b) { b.onclick = function () { activeDeck = b.getAttribute('data-dk'); syncDeckTabs(); }; })(mTabBtns[ti]);
+  }
+
+  function vis() {
+    for (var i = 0; i < refs.length; i++) {
+      var r = refs[i];
+      if (r.show) r.el.style.display = r.show(P) ? '' : 'none';
+      if (r.badge) r.badgeEl.innerHTML = r.badge(P);
+      if (r.meter) r.meter(P);
+      if (r.note) r.el.innerHTML = r.note(P);
+      if (r.scenChip) r.scenChip();
+    }
+  }
+
+  for (var gi = 0; gi < groups.length; gi++) {
+    (function (g) {
+      var box, body, deck = g.deck || 'filter';
+      if (g.collapsible) {
+        box = document.createElement('details'); box.className = 'card';
+        if (g.open) box.open = true;
+        box.innerHTML = '<summary class="grp-hdr" style="margin-bottom:0"><span class="grp-ttl">' + g.title + '</span><span class="muted" style="font-size:12px">&#9662;</span></summary><div class="grp-items" style="margin-top:8px"></div>';
+        body = box.querySelector('.grp-items');
+      } else {
+        box = document.createElement('div'); box.className = 'card';
+        var chipHtml = (deck === 'filter' && mobileCfg) ? '<button type="button" class="mchip m-inline"></button>' : '';
+        box.innerHTML = '<div class="grp-hdr"><span class="grp-ttl">' + g.title + '</span>' + chipHtml + '</div><div class="grp-items"></div>';
+        body = box.querySelector('.grp-items');
+        var chip = box.querySelector('.mchip');
+        if (chip) {
+          chip.onclick = function () { activeDeck = 'scene'; syncDeckTabs(); };
+          refs.push({
+            scenChip: function () {
+              if (mobileCfg.chipText) { chip.textContent = mobileCfg.chipText(P) + ' \u25be'; return; }
+              var sc = P.scen, se = '', idx;
+              for (idx = 0; idx < mobileCfg.scens.length; idx++) if (mobileCfg.scens[idx][0] === P.scen) sc = mobileCfg.scens[idx][1];
+              if (mobileCfg.sensors) for (idx = 0; idx < mobileCfg.sensors.length; idx++) if (mobileCfg.sensors[idx][0] === P.meas) se = mobileCfg.sensors[idx][1];
+              chip.textContent = (se ? sc + ' \u00b7 ' + se : sc) + ' \u25be';
+            }
+          });
+        }
+      }
+      box.setAttribute('data-deck', deck);
+      if (g.mobileOnly) addClass(box, 'm-only-card');
+      bodyWrap.appendChild(box);
+      if (g.show) refs.push({ el: box, show: g.show });
+
+      for (var ii = 0; ii < g.items.length; ii++) {
+        (function (it) {
+          var w = document.createElement('div');
+          body.appendChild(w);
+          if (it.t === 'range') {
+            var nudge = it.log ? '<button type="button" class="nd mono" data-f="0.1" title="Divide by 10">\u00f710</button><button type="button" class="nd mono" data-f="10" title="Multiply by 10">\u00d710</button>' : '';
+            var subHtml = it.badge
+              ? '<div class="rng-sub"><span>' + (it.tip || '') + '</span><span class="bv mono"></span></div>'
+              : (it.tip ? '<div class="rng-sub"><span>' + it.tip + '</span></div>' : '');
+            w.innerHTML = '<div class="rng-top"><span class="rng-lbl">' + it.label + '</span><div class="rng-right"><span class="ro rng-val mono"></span>' + nudge + '</div></div><div class="sl-slot"></div>' + subHtml;
+            var ro = w.querySelector('.ro'), f = it.fmt || fmt, bv = w.querySelector('.bv');
+            function toRaw(v) { return it.log ? log10(clamp(v, it.min, it.max)) : clamp(v, it.min, it.max); }
+            function fromRaw(raw) { return it.log ? Math.pow(10, raw) : raw; }
+            var sl = createSlider(w.querySelector('.sl-slot'), {
+              min: it.log ? log10(it.min) : it.min,
+              max: it.log ? log10(it.max) : it.max,
+              step: it.log ? 0.01 : (it.step || 0.01),
+              value: toRaw(P[it.k]),
+              onPreview: function (raw) { var v = fromRaw(raw); P[it.k] = v; ro.textContent = f(v); },
+              onInput: function (raw) { var v = fromRaw(raw); P[it.k] = v; ro.textContent = f(v); vis(); onChange(it.k); },
+              onCommit: function (raw) { var v = fromRaw(raw); P[it.k] = v; ro.textContent = f(v); vis(); onChange(it.k); }
+            });
+            function sync() { sl.setValue(toRaw(P[it.k])); ro.textContent = f(P[it.k]); }
+            var nds = w.querySelectorAll('.nd');
+            for (var ni = 0; ni < nds.length; ni++) {
+              (function (b) {
+                b.onclick = function () {
+                  P[it.k] = clamp(P[it.k] * parseFloat(b.getAttribute('data-f')), it.min, it.max);
+                  sync(); vis(); onChange(it.k);
+                };
+              })(nds[ni]);
+            }
+            refs.push({ sync: sync, el: w, show: it.show, badge: it.badge, badgeEl: bv });
+            sync();
+          } else if (it.t === 'segmented') {
+            var cols = it.cols || it.opts.length;
+            var cellW = (100 / cols).toFixed(4) + '%';
+            var cells = '';
+            for (var oi = 0; oi < it.opts.length; oi++) {
+              cells += '<div class="sg-cell" style="width:' + cellW + '"><button type="button" class="sg pill sg-btn" data-v="' + it.opts[oi][0] + '">' + it.opts[oi][1] + '</button></div>';
+            }
+            w.innerHTML = (it.label ? '<div class="sg-lbl">' + it.label + '</div>' : '') + '<div class="sg-row">' + cells + '</div>';
+            var sBtns = w.querySelectorAll('.sg');
+            function syncSg() {
+              for (var bi = 0; bi < sBtns.length; bi++) setClass(sBtns[bi], 'active', sBtns[bi].getAttribute('data-v') === P[it.k]);
+            }
+            for (var bi2 = 0; bi2 < sBtns.length; bi2++) {
+              (function (b) { b.onclick = function () { P[it.k] = b.getAttribute('data-v'); syncSg(); vis(); onChange(it.k); }; })(sBtns[bi2]);
+            }
+            refs.push({ sync: syncSg, el: w, show: it.show });
+            syncSg();
+          } else if (it.t === 'toggles') {
+            var tCols = it.cols || 3;
+            var tCellW = (100 / tCols).toFixed(4) + '%';
+            var tCells = '';
+            for (var ti2 = 0; ti2 < it.opts.length; ti2++) {
+              tCells += '<div class="tg-cell" style="width:' + tCellW + '"><button type="button" class="tg pill tg-btn" data-k="' + it.opts[ti2].k + '">' + it.opts[ti2].label + '</button></div>';
+            }
+            w.innerHTML = (it.label ? '<div class="sg-lbl">' + it.label + '</div>' : '') + '<div class="tg-row">' + tCells + '</div>';
+            var tBtns = w.querySelectorAll('.tg');
+            function syncTg() {
+              for (var tb2 = 0; tb2 < tBtns.length; tb2++) setClass(tBtns[tb2], 'active', !!P[tBtns[tb2].getAttribute('data-k')]);
+            }
+            for (var tb3 = 0; tb3 < tBtns.length; tb3++) {
+              (function (b) {
+                b.onclick = function () {
+                  var key = b.getAttribute('data-k');
+                  P[key] = !P[key];
+                  syncTg(); vis(); onChange(key);
+                };
+              })(tBtns[tb3]);
+            }
+            refs.push({ sync: syncTg, el: w, show: it.show });
+            syncTg();
+          } else if (it.t === 'check') {
+            w.innerHTML = '<label class="chk-lbl"><input type="checkbox"><span>' + it.label + '</span></label>';
+            var c = w.querySelector('input');
+            function syncChk() { c.checked = !!P[it.k]; }
+            c.addEventListener('change', function () { P[it.k] = c.checked; vis(); onChange(it.k); });
+            refs.push({ sync: syncChk, el: w, show: it.show });
+            syncChk();
+          } else if (it.t === 'meter') {
+            w.innerHTML = '<div class="meter"><div class="meter-ends"><span>&larr; Model (smooth)</span><span>Sensor (fast) &rarr;</span></div><div class="meter-bar"><div class="meter-fill"></div></div><div class="meter-txt mono"></div></div>';
+            var bar = w.querySelector('.meter-fill'), mlab = w.querySelector('.meter-txt');
+            refs.push({
+              el: w, show: it.show,
+              meter: function (Pr) { var res = it.calc(Pr); bar.style.width = clamp(res.pct, 2, 100) + '%'; mlab.innerHTML = res.text; }
+            });
+          } else if (it.t === 'note') {
+            w.style.fontSize = '12px'; w.style.lineHeight = '1.35'; w.style.color = C.muted;
+            refs.push({ el: w, show: it.show, note: typeof it.html === 'function' ? it.html : function () { return it.html; } });
+          }
+        })(g.items[ii]);
+      }
+    })(groups[gi]);
+  }
+
+  if (mobileCfg && mobileCfg.presets) {
+    var pWrap = document.createElement('div');
+    pWrap.className = 'mpr-list m-only-card';
+    pWrap.setAttribute('data-deck', 'presets');
+    var pHtml = '';
+    for (var pi = 0; pi < mobileCfg.presets.length; pi++) {
+      var pr = mobileCfg.presets[pi];
+      pHtml += '<button type="button" class="mpr" data-pi="' + pi + '"><div class="mpr-top"><span class="mpr-ttl">' + pr.label + '</span><span class="mpr-go">Apply &rarr;</span></div><div class="mpr-desc">' + pr.note + '</div></button>';
+    }
+    pHtml += '<div class="muted" style="font-size:12px;padding:4px 2px">&#128161; Tip: Tap <b>&#128204;</b> above to pin a dashed reference curve, then tweak Q or R in <b>Filter</b> to compare!</div>';
+    pWrap.innerHTML = pHtml;
+    var mpBtns = pWrap.querySelectorAll('.mpr');
+    for (var mi = 0; mi < mpBtns.length; mi++) {
+      (function (b) {
+        b.onclick = function () {
+          var pObj = mobileCfg.presets[parseInt(b.getAttribute('data-pi'), 10)];
+          onPreset(pObj);
+          showToast('Preset: ' + pObj.label);
+          activeDeck = 'filter'; syncDeckTabs();
+        };
+      })(mpBtns[mi]);
+    }
+    bodyWrap.appendChild(pWrap);
+  }
+
+  vis(); syncDeckTabs();
+  return {
+    syncAll: function () {
+      for (var i = 0; i < refs.length; i++) if (refs[i].sync) refs[i].sync();
+      vis();
+    }
+  };
+}
+
+// ======================= desktop + mobile player =======================
+function setupPlayer(tab, desktopEl, mobileEl, footerEl) {
+  desktopEl.innerHTML = '<button type="button" class="btn btn-sm btn-pri pp" style="min-width:66px">&#9654; Play</button><button type="button" class="btn btn-sm rs" title="Replay">&#9198;</button><div class="tl-slot flex-1"></div><span class="tm mono" style="font-size:12px;min-width:64px;text-align:right"></span><span class="muted" style="font-size:12px">Speed</span><div class="sp-slot" style="width:66px"></div>';
+  mobileEl.innerHTML = '<div class="m-scrub-row"><button type="button" class="btn btn-sm mrs">&#9198;</button><div class="mtl-slot flex-1"></div><span class="mtm mono" style="font-size:12px;min-width:52px;text-align:right"></span></div>';
+
+  var pp = desktopEl.querySelector('.pp'), tm = desktopEl.querySelector('.tm');
+  var mtm = mobileEl.querySelector('.mtm');
+  var mpp = footerEl.querySelector('.mpp'), mscrub = footerEl.querySelector('.mscrub');
+  tab.speed = 1.5;
+
+  function onScrub(v) { tab.cursor = v; tab.playing = false; tab.render(); }
+  var tl = createSlider(desktopEl.querySelector('.tl-slot'), { min: 0, max: tab.N - 1, step: 1, value: tab.cursor, onInput: onScrub, onCommit: onScrub });
+  var mtl = createSlider(mobileEl.querySelector('.mtl-slot'), { min: 0, max: tab.N - 1, step: 1, value: tab.cursor, onInput: onScrub, onCommit: onScrub });
+  createSlider(desktopEl.querySelector('.sp-slot'), { min: 0.25, max: 6, step: 0.25, value: 1.5, onInput: function (v) { tab.speed = v; }, onCommit: function (v) { tab.speed = v; } });
+
+  function togglePlay() { if (!tab.playing && tab.cursor >= tab.N - 1) tab.cursor = 0; tab.playing = !tab.playing; tab.render(); }
+  function replay() { tab.cursor = 0; tab.playing = true; tab.render(); }
+  pp.onclick = mpp.onclick = togglePlay;
+  desktopEl.querySelector('.rs').onclick = mobileEl.querySelector('.mrs').onclick = replay;
+  mscrub.onclick = function () {
+    var isHidden = hasClass(mobileEl, 'hidden');
+    setClass(mobileEl, 'hidden', !isHidden);
+    setClass(mscrub, 'active', isHidden);
+    tab.render();
+  };
+
+  tab.syncPlayer = function () {
+    var k = Math.floor(tab.cursor);
+    tl.setValue(k); mtl.setValue(k);
+    var label = tab.dt === 1 ? ('k=' + k) : ('t=' + (k * tab.dt).toFixed(1) + 's');
+    tm.textContent = tab.dt === 1 ? ('k=' + k + '/' + (tab.N - 1)) : label;
+    mtm.textContent = label;
+    pp.innerHTML = tab.playing ? '&#9208; Pause' : '&#9654; Play';
+    mpp.innerHTML = tab.playing ? '&#9208;' : '&#9654;';
+  };
+}
+
+// ======================= KPI bar =======================
+function renderStats(el, items) {
+  var html = '';
+  for (var i = 0; i < items.length; i++) {
+    var s = items[i];
+    html += '<div class="kpi" title="' + (s.s || '') + '"><span class="muted">' + s.l + '</span><span class="kpi-v mono"' + (s.c ? ' style="color:' + s.c + '"' : '') + '>' + s.v + '</span>' + (s.d ? '<span class="mono" style="color:' + s.dc + '">' + s.d + '</span>' : '') + '</div>';
+  }
+  el.innerHTML = html;
+}
+function consColor(p) { return p >= 0.9 && p <= 0.985 ? C.ok : (p >= 0.8 ? C.warn : C.bad); }
+function deltaFmt(cur, ref, unit) {
+  unit = unit || '';
+  if (ref == null || !isFinite(ref) || !isFinite(cur)) return {};
+  var d = cur - ref;
+  if (Math.abs(d) < 1e-6) return { d: '(=pin)', dc: C.muted };
+  return { d: '(' + (d > 0 ? '+' : '') + fmt(d) + unit + ')', dc: d < 0 ? C.ok : C.bad };
+}
+
+// ======================= mobile chart switcher =======================
+(function () {
+  var bars = document.querySelectorAll('[data-mviews]');
+  for (var i = 0; i < bars.length; i++) {
+    (function (bar) {
+      var tid = bar.getAttribute('data-mviews');
+      var btns = bar.querySelectorAll('button');
+      for (var j = 0; j < btns.length; j++) {
+        (function (btn) {
+          btn.onclick = function () {
+            var mv = btn.getAttribute('data-mv');
+            for (var b = 0; b < btns.length; b++) setClass(btns[b], 'active', btns[b] === btn);
+            var slots = document.querySelectorAll('[data-vslot]');
+            for (var s = 0; s < slots.length; s++) {
+              var sv = slots[s].getAttribute('data-vslot');
+              if (sv.indexOf(tid + ':') === 0) setClass(slots[s], 'vslot-active', sv.split(':')[1] === mv);
+            }
+            if (TABS[tid]) TABS[tid].render();
+          };
+        })(btns[j]);
+      }
+    })(bars[i]);
+  }
+})();
+
+// ======================= TAB 1: SCALAR 1D =======================
+var T1_CFG = {
+  scens: [['rw', 'Random drift'], ['step', 'Step jump'], ['sine', 'Sinusoid'], ['ramp', 'Linear trend']],
+  presets: [
+    { label: 'Optimal (Matched)', p: { scen: 'rw', sw: 0.05, sv: 1, Q: 0.0025, R: 1, x0: 0, P0: 100, mode: 'kf' }, note: 'Q and R match reality \u2014 ~3\u00d7 lower RMSE and ~95% innovation consistency.' },
+    { label: 'Step + Low Q (Lag)', p: { scen: 'step', sw: 0.02, sv: 1, Q: 0.0004, R: 1, x0: 10, P0: 10, mode: 'kf' }, note: 'Tiny Q trusts static model too much \u2192 heavy lag after k=100. Drag Q up!' },
+    { label: 'Step + High Q (Fast)', p: { scen: 'step', sw: 0.02, sv: 1, Q: 0.5, R: 1, x0: 10, P0: 10, mode: 'kf' }, note: 'Large Q reacts fast to the step, but passes more sensor noise.' },
+    { label: 'Overconfident R\u2193', p: { scen: 'rw', sw: 0.05, sv: 1.5, Q: 0.0025, R: 0.05, x0: 10, P0: 10, mode: 'kf' }, note: 'Filter assumes sensor is 45\u00d7 better than reality \u2192 chases noise; consistency drops.' },
+    { label: 'Wrong Init + Low P\u2080', p: { scen: 'rw', sw: 0.02, sv: 1, Q: 0.0004, R: 1, x0: 0, P0: 0.1, mode: 'kf' }, note: 'Confident and wrong (x\u0302\u2080=0, P\u2080=0.1) \u2192 sluggish start until P\u2080 is raised.' },
+    { label: 'Trend Bias', p: { scen: 'ramp', sw: 0.01, sv: 0.8, Q: 0.001, R: 0.64, x0: 5, P0: 10, mode: 'kf' }, note: 'Random-walk model ignores constant slope \u2192 steady lag (model mismatch).' },
+    { label: 'Fixed K=0.05', p: { scen: 'step', sw: 0.02, sv: 1, Q: 0.0025, R: 1, x0: 0, P0: 100, mode: 'fixed', Kf: 0.05 }, note: 'Fixed exponential smoothing cannot start fast like Kalman does at k=0..30.' }
+  ]
+};
+
+var T1 = {
+  N: 200, dt: 1, seed: 1, cursor: 199, playing: false, ghost: null, locked: false,
+  P: { scen: 'rw', sw: 0.05, sv: 1, Q: 0.0025, R: 1, x0: 0, P0: 100, mode: 'kf', Kf: 0.1 },
+  charts: function () { return [this.cMain, this.cK, this.cE, this.cI]; },
+  setHover: function (idx) { var cs = this.charts(); for (var i = 0; i < cs.length; i++) cs[i].setHover(idx); },
+  setLock: function (on) { this.locked = on; var cs = this.charts(); for (var i = 0; i < cs.length; i++) cs[i].lock(on); },
+  togglePin: function () {
+    if (this.ghost) { this.ghost = null; showToast('Ghost cleared'); }
+    else if (this.r) { this.ghost = { est: copyArr(this.r.est), re: rmse(this.r.est, this.r.truth) }; showToast('Ghost pinned \u2014 tweak Q or R to compare'); }
+    this.update();
+  },
+  matchReality: function () {
+    this.P.Q = this.P.sw * this.P.sw; this.P.R = this.P.sv * this.P.sv; this.P.mode = 'kf';
+    this.dock.syncAll(); this.update(); showToast('Matched Q & R to reality');
+  },
+  init: function () {
+    var self = this;
+    function onHover(i) { self.setHover(i); }
+    function onClick(i) { self.cursor = i; self.playing = false; self.render(); }
+    function onParam(k) {
+      if (k === 'scen') { self.ghost = null; self.setLock(false); self.bar.sync(); self.dock.syncAll(); syncGlobalButtons(); }
+      if (k === 'sw' || k === 'sv') { self.ghost = null; syncGlobalButtons(); }
+      self.update();
+    }
+    function onPreset(pr) { assignObj(self.P, pr.p); self.ghost = null; self.setLock(false); self.bar.sync(); self.dock.syncAll(); syncGlobalButtons(); self.update(); }
+
+    this.bar = buildDesktopBar(document.getElementById('t1-bar'), this.P, T1_CFG, onParam, onPreset);
+    this.dock = buildDock(document.getElementById('t1-ctrl'), this.P, [
+      { title: 'Filter Tuning', deck: 'filter', items: [
+        { t: 'range', k: 'Q', label: 'Q (process)', min: 1e-7, max: 10, log: true, fmt: fvar, badge: function (P) { return ratioBadge(P.Q, P.sw * P.sw); }, tip: 'Model uncertainty' },
+        { t: 'range', k: 'R', label: 'R (sensor)', min: 1e-4, max: 100, log: true, fmt: fvar, badge: function (P) { return ratioBadge(P.R, P.sv * P.sv); }, tip: 'Sensor distrust' },
+        { t: 'meter', calc: function (P) {
+          var Pinf = (P.Q + Math.sqrt(P.Q * P.Q + 4 * P.Q * P.R)) / 2;
+          var k = P.mode === 'fixed' ? P.Kf : Pinf / (Pinf + P.R);
+          return { pct: Math.sqrt(k) * 100, text: 'K<sub>&infin;</sub>=' + fmt(k) + ' &middot; Q/R=' + fmt(P.Q / P.R) + ' &middot; win&approx;' + fmt(Math.max(1, 2 / k - 1)) };
+        }},
+        { t: 'segmented', k: 'mode', label: 'Gain mode', opts: [['kf', 'Kalman (optimal)'], ['fixed', 'Fixed K']] },
+        { t: 'range', k: 'Kf', label: 'Fixed gain K', min: 0.005, max: 1, step: 0.005, fmt: function (v) { return v.toFixed(3); }, show: function (P) { return P.mode === 'fixed'; } }
+      ]},
+      { title: 'Scenario', deck: 'scene', mobileOnly: true, items: [
+        { t: 'segmented', k: 'scen', cols: 2, opts: T1_CFG.scens }
+      ]},
+      { title: 'Reality & Initial State', deck: 'scene', collapsible: true, open: true, items: [
+        { t: 'range', k: 'sw', label: 'True drift &sigma;<sub>w</sub>', min: 1e-4, max: 1, log: true },
+        { t: 'range', k: 'sv', label: 'True noise &sigma;<sub>v</sub>', min: 0.01, max: 10, log: true },
+        { t: 'range', k: 'x0', label: 'Initial guess x&#770;&#8320;', min: 0, max: 20, step: 0.5 },
+        { t: 'range', k: 'P0', label: 'Initial P&#8320;', min: 0.01, max: 1000, log: true, fmt: fvar }
+      ]}
+    ], T1_CFG, onParam, onPreset);
+
+    setupPlayer(this, document.getElementById('t1-player'), document.getElementById('t1-mplayer'), document.querySelector('[data-mfooter="t1"]'));
+    this.cMain = new Chart(document.getElementById('t1-main'), { h: 255, title: 'Signal (x&#770; vs truth &amp; z)', onHover: onHover, onClickIdx: onClick });
+    this.cK = new Chart(document.getElementById('t1-k'), { h: 150, title: 'Kalman gain K (log)', ylog: true, onHover: onHover, onClickIdx: onClick });
+    this.cE = new Chart(document.getElementById('t1-e'), { h: 150, title: 'Error (x&#770; &minus; x) vs &plusmn;2&sigma;', onHover: onHover, onClickIdx: onClick });
+    this.cI = new Chart(document.getElementById('t1-i'), { h: 150, title: 'Innovation (z &minus; x&#770;&#8315;) vs &plusmn;2&radic;S', onHover: onHover, onClickIdx: onClick });
+    this.xs = new Array(this.N);
+    for (var i = 0; i < this.N; i++) this.xs[i] = i;
+    this.update();
+  },
+  update: function () {
+    var P = this.P, N = this.N, k;
+    if (this.ns !== this.seed) { this.wp = normals(this.seed * 101 + 1, N); this.wm = normals(this.seed * 101 + 2, N); this.ns = this.seed; }
+    var truth = newArr(N), z = newArr(N), rw = 0;
+    for (k = 0; k < N; k++) {
+      if (k > 0) rw += P.sw * this.wp[k];
+      var b = 10;
+      if (P.scen === 'step') b = k < 100 ? 10 : 15;
+      else if (P.scen === 'sine') b = 10 + 3 * Math.sin(2 * Math.PI * k / 80);
+      else if (P.scen === 'ramp') b = 5 + 0.05 * k;
+      truth[k] = b + rw;
+      z[k] = truth[k] + P.sv * this.wm[k];
+    }
+    var est = newArr(N), Pp = newArr(N), K = newArr(N), inn = newArr(N), S = newArr(N);
+    var x = P.x0, p = P.P0;
+    for (k = 0; k < N; k++) {
+      if (k > 0) p += P.Q;
+      var s = p + P.R;
+      var g = P.mode === 'kf' ? p / s : P.Kf;
+      var y = z[k] - x;
+      x += g * y;
+      p = (1 - g) * (1 - g) * p + g * g * P.R;
+      est[k] = x; Pp[k] = p; K[k] = g; inn[k] = y; S[k] = s;
+    }
+    var r = { truth: truth, z: z, est: est, K: K, inn: inn };
+    r.bLo = mapArr(est, function (v, i) { return v - 2 * Math.sqrt(Pp[i]); });
+    r.bHi = mapArr(est, function (v, i) { return v + 2 * Math.sqrt(Pp[i]); });
+    r.err = mapArr(est, function (v, i) { return v - truth[i]; });
+    r.merr = mapArr(z, function (v, i) { return v - truth[i]; });
+    r.eLo = mapArr(Pp, function (v) { return -2 * Math.sqrt(v); });
+    r.eHi = mapArr(Pp, function (v) { return 2 * Math.sqrt(v); });
+    r.iLo = mapArr(S, function (v) { return -2 * Math.sqrt(v); });
+    r.iHi = mapArr(S, function (v) { return 2 * Math.sqrt(v); });
+    var Pinf = (P.Q + Math.sqrt(P.Q * P.Q + 4 * P.Q * P.R)) / 2;
+    r.Kss = Pinf / (Pinf + P.R);
+    var inside = 0;
+    for (k = 0; k < N; k++) if (Math.abs(inn[k]) <= 2 * Math.sqrt(S[k])) inside++;
+    var rm = rmse(z, truth), re = rmse(est, truth), Kend = K[N - 1], cons = inside / N;
+    this.r = r;
+    var dl = deltaFmt(re, this.ghost ? this.ghost.re : null);
+    renderStats(document.getElementById('t1-stats'), [
+      { l: 'Raw', v: fmt(rm), c: C.meas, s: 'Raw measurement RMSE' },
+      { l: 'Est', v: fmt(re), c: C.est, d: dl.d, dc: dl.dc, s: 'Kalman estimate RMSE' },
+      { l: 'Gain', v: (rm / re).toFixed(2) + '\u00d7', c: re < rm ? C.ok : C.bad, s: 'Noise reduction ratio' },
+      { l: 'K', v: fmt(Kend), s: 'Final Kalman gain' },
+      { l: 'Consist', v: (cons * 100).toFixed(0) + '%', c: consColor(cons), s: 'Innovations inside \u00b12\u221aS (ideal \u2248 95%)' }
+    ]);
+    this.render();
+  },
+  render: function () {
+    var r = this.r, c = this.cursor, x = this.xs;
+    var mainS = [
+      { type: 'band', lo: r.bLo, hi: r.bHi, color: C.est, label: '\u00b12\u03c3', range: false },
+      { type: 'dots', y: r.z, color: C.meas, r: 2.1, alpha: 0.72, label: 'z', hoverLabel: 'z', range: true },
+      { type: 'line', y: r.truth, color: C.truth, w: 2, label: 'truth', hoverLabel: 'x', range: true }
+    ];
+    if (this.ghost) mainS.push({ type: 'line', y: this.ghost.est, color: C.alt2, w: 1.6, dash: true, alpha: 0.85, label: 'pin', hoverLabel: 'pin', range: false });
+    mainS.push({ type: 'line', y: r.est, color: C.est, w: 2.2, label: 'x\u0302', hoverLabel: 'x\u0302', range: false });
+    this.cMain.set({ x: x, xLabel: 'k', cursor: c, series: mainS });
+    var ks = [{ type: 'line', y: r.K, color: C.est, w: 2, label: 'K', hoverLabel: 'K' }];
+    if (this.P.mode === 'kf') ks.push({ type: 'hline', v: r.Kss, color: C.alt, dash: true, w: 1.4, label: 'K\u221e' });
+    this.cK.set({ x: x, xLabel: 'k', cursor: c, series: ks });
+    this.cE.set({ x: x, xLabel: 'k', cursor: c, series: [
+      { type: 'band', lo: r.eLo, hi: r.eHi, color: C.est, label: '\u00b12\u03c3', range: false },
+      { type: 'dots', y: r.merr, color: C.meas, r: 1.4, alpha: 0.4, label: 'raw', range: true },
+      { type: 'line', y: r.err, color: C.est, w: 1.8, label: 'err', hoverLabel: 'err', range: true }
+    ]});
+    this.cI.set({ x: x, xLabel: 'k', cursor: c, series: [
+      { type: 'band', lo: r.iLo, hi: r.iHi, color: C.alt2, label: '\u00b12\u221aS', range: false },
+      { type: 'dots', y: r.inn, color: C.alt2, r: 1.6, label: 'y', hoverLabel: 'y', range: true }
+    ]});
+    this.syncPlayer();
+  }
+};
+
+// ======================= TAB 2: KINEMATICS =======================
+var T2_CFG = {
+  scens: [['cv', 'Const vel'], ['maneuver', 'Maneuver'], ['bounce', 'Bouncing ball'], ['spring', 'Spring']],
+  sensors: [['pos', 'Pos only'], ['vel', 'Vel only'], ['both', 'Pos + Vel']],
+  presets: [
+    { label: 'Pos \u2192 Infers Vel', p: { scen: 'cv', sa: 0.5, meas: 'pos', sp: 1, sv: 0.5, q: 0.25, rp: 1, rv: 0.25, useU: true, P0: 100, mode: 'kf' }, note: 'Velocity is never measured, yet the Kalman filter infers it cleanly.' },
+    { label: 'Vel Only (Drift!)', p: { scen: 'spring', sa: 0.2, meas: 'vel', sp: 1, sv: 0.5, q: 0.5, rp: 1, rv: 0.25, useU: true, P0: 100, mode: 'kf' }, note: 'Position is unobservable from velocity alone \u2014 uncertainty grows forever.' },
+    { label: 'Sensor Fusion', p: { scen: 'maneuver', sa: 0.3, meas: 'both', sp: 1.5, sv: 0.5, q: 1, rp: 2.25, rv: 0.25, useU: false, P0: 100, mode: 'kf' }, note: 'Pos + Vel combined beats either sensor alone.' },
+    { label: 'Ball w/ Gravity u', p: { scen: 'bounce', sa: 0.2, meas: 'pos', sp: 0.8, sv: 0.5, q: 2, rp: 0.64, rv: 0.25, useU: true, P0: 100, mode: 'kf' }, note: 'Known gravity u = \u2212g gives crisp arcs; error spikes only at impacts.' },
+    { label: 'Ball NO Gravity', p: { scen: 'bounce', sa: 0.2, meas: 'pos', sp: 0.8, sv: 0.5, q: 2, rp: 0.64, rv: 0.25, useU: false, P0: 100, mode: 'kf' }, note: 'Without gravity input u, constant-velocity model lags heavily.' },
+    { label: 'Fixed \u03b1-\u03b2 Filter', p: { scen: 'maneuver', sa: 0.3, meas: 'pos', sp: 1, sv: 0.5, q: 1, rp: 1, rv: 0.25, useU: false, P0: 100, mode: 'fixed', alpha: 0.25, beta: 0.04 }, note: 'Fixed \u03b1 (position) and \u03b2 (velocity) gains \u2014 compare vs Kalman.' }
+  ]
+};
+
+var T2 = {
+  N: 400, dt: 0.05, seed: 1, cursor: 399, playing: false, ghost: null, locked: false,
+  P: { scen: 'cv', sa: 0.5, meas: 'pos', sp: 1, sv: 0.5, q: 0.25, rp: 1, rv: 0.25, useU: true, P0: 100, mode: 'kf', alpha: 0.3, beta: 0.05 },
+  charts: function () { return [this.cPos, this.cVel, this.cK, this.cE]; },
+  setHover: function (idx) { var cs = this.charts(); for (var i = 0; i < cs.length; i++) cs[i].setHover(idx); },
+  setLock: function (on) { this.locked = on; var cs = this.charts(); for (var i = 0; i < cs.length; i++) cs[i].lock(on); },
+  togglePin: function () {
+    if (this.ghost) { this.ghost = null; showToast('Ghost cleared'); }
+    else if (this.r) { this.ghost = { ep: copyArr(this.r.ep), ev: copyArr(this.r.ev), rep: rmse(this.r.ep, this.r.tp), rev: rmse(this.r.ev, this.r.tv) }; showToast('Ghost pinned \u2014 tweak q or R to compare'); }
+    this.update();
+  },
+  matchReality: function () {
+    this.P.q = this.P.sa * this.P.sa; this.P.rp = this.P.sp * this.P.sp; this.P.rv = this.P.sv * this.P.sv; this.P.mode = 'kf';
+    this.dock.syncAll(); this.update(); showToast('Matched q & R to reality');
+  },
+  init: function () {
+    var self = this;
+    function hasU(P) { return P.scen === 'bounce' || P.scen === 'maneuver'; }
+    function onHover(i) { self.setHover(i); }
+    function onClick(i) { self.cursor = i; self.playing = false; self.render(); }
+    function onParam(k) {
+      if (k === 'scen' || k === 'meas') { self.ghost = null; self.setLock(false); self.bar.sync(); self.dock.syncAll(); syncGlobalButtons(); }
+      if (k === 'sa' || k === 'sp' || k === 'sv') { self.ghost = null; syncGlobalButtons(); }
+      self.update();
+    }
+    function onPreset(pr) { assignObj(self.P, pr.p); self.ghost = null; self.setLock(false); self.bar.sync(); self.dock.syncAll(); syncGlobalButtons(); self.update(); }
+
+    this.bar = buildDesktopBar(document.getElementById('t2-bar'), this.P, T2_CFG, onParam, onPreset);
+    this.dock = buildDock(document.getElementById('t2-ctrl'), this.P, [
+      { title: 'Filter Tuning', deck: 'filter', items: [
+        { t: 'range', k: 'q', label: 'q (accel var)', min: 1e-4, max: 1000, log: true, fmt: fvar, badge: function (P) { return ratioBadge(P.q, P.sa * P.sa); }, tip: 'Unmodeled accel' },
+        { t: 'range', k: 'rp', label: 'R<sub>p</sub> (pos var)', min: 1e-4, max: 100, log: true, fmt: fvar, show: function (P) { return P.meas !== 'vel'; }, badge: function (P) { return ratioBadge(P.rp, P.sp * P.sp); }, tip: 'Pos sensor distrust' },
+        { t: 'range', k: 'rv', label: 'R<sub>v</sub> (vel var)', min: 1e-4, max: 100, log: true, fmt: fvar, show: function (P) { return P.meas !== 'pos'; }, badge: function (P) { return ratioBadge(P.rv, P.sv * P.sv); }, tip: 'Vel sensor distrust' },
+        { t: 'check', k: 'useU', label: 'Known control input u (gravity / throttle)', show: hasU },
+        { t: 'segmented', k: 'mode', label: 'Gain mode', opts: [['kf', 'Kalman (optimal)'], ['fixed', 'Fixed &alpha;-&beta;']] },
+        { t: 'range', k: 'alpha', label: '&alpha; (pos gain)', min: 0.005, max: 1, step: 0.005, fmt: function (v) { return v.toFixed(3); }, show: function (P) { return P.mode === 'fixed' && P.meas === 'pos'; } },
+        { t: 'range', k: 'beta', label: '&beta; (vel gain = K<sub>v</sub>&middot;&Delta;t)', min: 0.0005, max: 1, log: true, fmt: function (v) { return v.toFixed(4); }, show: function (P) { return P.mode === 'fixed' && P.meas === 'pos'; } },
+        { t: 'note', html: 'Fixed &alpha;-&beta; applies to Pos-only sensor; Kalman gain is used otherwise.', show: function (P) { return P.mode === 'fixed' && P.meas !== 'pos'; } }
+      ]},
+      { title: 'Scenario & Sensor', deck: 'scene', mobileOnly: true, items: [
+        { t: 'segmented', k: 'scen', label: 'Motion', cols: 2, opts: T2_CFG.scens },
+        { t: 'segmented', k: 'meas', label: 'Sensor', cols: 3, opts: T2_CFG.sensors }
+      ]},
+      { title: 'Reality & Initial State', deck: 'scene', collapsible: true, open: true, items: [
+        { t: 'range', k: 'sa', label: 'True accel &sigma;<sub>a</sub> [m/s&sup2;]', min: 1e-3, max: 10, log: true },
+        { t: 'range', k: 'sp', label: 'Pos noise &sigma;<sub>p</sub> [m]', min: 0.01, max: 10, log: true, show: function (P) { return P.meas !== 'vel'; } },
+        { t: 'range', k: 'sv', label: 'Vel noise &sigma;<sub>v</sub> [m/s]', min: 0.01, max: 10, log: true, show: function (P) { return P.meas !== 'pos'; } },
+        { t: 'range', k: 'P0', label: 'Initial P&#8320;', min: 0.01, max: 1e4, log: true, fmt: fvar }
+      ]}
+    ], T2_CFG, onParam, onPreset);
+
+    setupPlayer(this, document.getElementById('t2-player'), document.getElementById('t2-mplayer'), document.querySelector('[data-mfooter="t2"]'));
+    this.cPos = new Chart(document.getElementById('t2-pos'), { h: 210, title: 'Position [m]', onHover: onHover, onClickIdx: onClick });
+    this.cVel = new Chart(document.getElementById('t2-vel'), { h: 175, title: 'Velocity [m/s]', onHover: onHover, onClickIdx: onClick });
+    this.cK = new Chart(document.getElementById('t2-k'), { h: 145, title: 'Gains (log)', ylog: true, onHover: onHover, onClickIdx: onClick });
+    this.cE = new Chart(document.getElementById('t2-e'), { h: 145, title: 'Position error [m] vs &plusmn;2&sigma;', onHover: onHover, onClickIdx: onClick });
+    this.xs = new Array(this.N);
+    for (var i = 0; i < this.N; i++) this.xs[i] = i * this.dt;
+    this.update();
+  },
+  update: function () {
+    var P = this.P, N = this.N, dt = this.dt, k;
+    if (this.ns !== this.seed) { this.wp = normals(this.seed * 211 + 1, N); this.wm1 = normals(this.seed * 211 + 2, N); this.wm2 = normals(this.seed * 211 + 3, N); this.ns = this.seed; }
+    var g = 9.81, e = 0.85, om = 2 * Math.PI / 5;
+    function man(t) { return t < 3 ? 0 : (t < 5 ? 3 : (t < 9 ? 0 : (t < 11 ? -4 : (t < 14 ? 0 : (t < 15 ? 2 : 0))))); }
+    function base(t, pos) { return P.scen === 'bounce' ? -g : (P.scen === 'maneuver' ? man(t) : (P.scen === 'spring' ? -om * om * pos : 0)); }
+    var p0Map = { cv: 0, maneuver: 0, bounce: 0, spring: 10 }, v0Map = { cv: 2, maneuver: 0, bounce: 20, spring: 0 };
+    var p = p0Map[P.scen], v = v0Map[P.scen];
+    var tp = newArr(N), tv = newArr(N);
+    for (k = 0; k < N; k++) {
+      tp[k] = p; tv[k] = v;
+      var h = dt / 10, an = P.sa * this.wp[k];
+      for (var s = 0; s < 10; s++) {
+        var t = k * dt + s * h;
+        var a = base(t, p) + an;
+        v += a * h; p += v * h;
+        if (P.scen === 'bounce' && p < 0) { p = -p; if (v < 0) v = -e * v; }
+      }
+    }
+    var mp = P.meas !== 'vel', mv = P.meas !== 'pos';
+    var zp = newArr(N, NaN), zv = newArr(N, NaN);
+    for (k = 0; k < N; k++) { if (mp) zp[k] = tp[k] + P.sp * this.wm1[k]; if (mv) zv[k] = tv[k] + P.sv * this.wm2[k]; }
+    var F = [[1, dt], [0, 1]], Ft = tr(F), q = P.q;
+    var dt2 = dt * dt, dt3 = dt2 * dt, dt4 = dt2 * dt2;
+    var Qd = [[q * dt4 / 4, q * dt3 / 2], [q * dt3 / 2, q * dt2]];
+    var fixed = P.mode === 'fixed' && P.meas === 'pos';
+    var useU = P.useU && (P.scen === 'bounce' || P.scen === 'maneuver');
+    var x = [0, 0], Pm = [[P.P0, 0], [0, P.P0]];
+    var ep = newArr(N), ev = newArr(N), sp = newArr(N), sv = newArr(N), g1 = newArr(N), g2 = newArr(N), inside = 0;
+    for (k = 0; k < N; k++) {
+      if (k > 0) {
+        var u = useU ? base((k - 1) * dt, 0) : 0;
+        x = [x[0] + dt * x[1] + 0.5 * dt2 * u, x[1] + dt * u];
+        Pm = madd(mm(mm(F, Pm), Ft), Qd);
+      }
+      var H, Rm, y;
+      if (P.meas === 'pos') { H = [[1, 0]]; Rm = [[P.rp]]; y = [zp[k] - x[0]]; }
+      else if (P.meas === 'vel') { H = [[0, 1]]; Rm = [[P.rv]]; y = [zv[k] - x[1]]; }
+      else { H = [[1, 0], [0, 1]]; Rm = [[P.rp, 0], [0, P.rv]]; y = [zp[k] - x[0], zv[k] - x[1]]; }
+      var U = kfUpdate(x, Pm, y, H, Rm, fixed ? [[P.alpha], [P.beta / dt]] : null);
+      x = U.x; Pm = U.P; ep[k] = x[0]; ev[k] = x[1];
+      sp[k] = Math.sqrt(Math.max(Pm[0][0], 0));
+      sv[k] = Math.sqrt(Math.max(Pm[1][1], 0));
+      if (P.meas === 'pos') { g1[k] = U.K[0][0]; g2[k] = U.K[1][0] * dt; }
+      else if (P.meas === 'vel') { g1[k] = U.K[1][0]; g2[k] = U.K[0][0] / dt; }
+      else { g1[k] = U.K[0][0]; g2[k] = U.K[1][1]; }
+      if (U.nis <= (y.length === 1 ? 3.841 : 5.991)) inside++;
+    }
+    var r = { tp: tp, tv: tv, zp: zp, zv: zv, ep: ep, ev: ev, g1: g1, g2: g2 };
+    r.pLo = mapArr(ep, function (val, i) { return val - 2 * sp[i]; });
+    r.pHi = mapArr(ep, function (val, i) { return val + 2 * sp[i]; });
+    r.vLo = mapArr(ev, function (val, i) { return val - 2 * sv[i]; });
+    r.vHi = mapArr(ev, function (val, i) { return val + 2 * sv[i]; });
+    r.err = mapArr(ep, function (val, i) { return val - tp[i]; });
+    r.merr = mapArr(zp, function (val, i) { return val - tp[i]; });
+    r.eLo = mapArr(sp, function (val) { return -2 * val; });
+    r.eHi = mapArr(sp, function (val) { return 2 * val; });
+    this.r = r;
+    var cons = inside / N, rep = rmse(ep, tp), rev = rmse(ev, tv);
+    var dp = deltaFmt(rep, this.ghost ? this.ghost.rep : null);
+    var dv = deltaFmt(rev, this.ghost ? this.ghost.rev : null);
+    renderStats(document.getElementById('t2-stats'), [
+      { l: 'Pos Raw', v: mp ? fmt(rmse(zp, tp)) + 'm' : '\u2014', c: C.meas },
+      { l: 'Pos Est', v: fmt(rep) + 'm', c: C.est, d: dp.d, dc: dp.dc },
+      { l: 'Vel Est', v: fmt(rev) + 'm/s', c: C.est, d: dv.d, dc: dv.dc },
+      { l: 'Gains', v: fmt(g1[N - 1]) + '/' + fmt(g2[N - 1]) },
+      { l: 'Consist', v: (cons * 100).toFixed(0) + '%', c: consColor(cons) }
+    ]);
+    this.render();
+  },
+  render: function () {
+    var r = this.r, c = this.cursor, x = this.xs, P = this.P, mp = P.meas !== 'vel', mv = P.meas !== 'pos';
+    var sP = [{ type: 'band', lo: r.pLo, hi: r.pHi, color: C.est, label: '\u00b12\u03c3', range: false }];
+    if (mp) sP.push({ type: 'dots', y: r.zp, color: C.meas, r: 1.6, alpha: 0.65, label: 'z', hoverLabel: 'z', range: true });
+    sP.push({ type: 'line', y: r.tp, color: C.truth, w: 2, label: 'truth', hoverLabel: 'p', range: true });
+    if (this.ghost) sP.push({ type: 'line', y: this.ghost.ep, color: C.alt2, w: 1.5, dash: true, alpha: 0.85, label: 'pin', hoverLabel: 'pin', range: false });
+    sP.push({ type: 'line', y: r.ep, color: C.est, w: 2, label: 'est', hoverLabel: 'p\u0302', range: false });
+    this.cPos.setTitle(mp ? 'Position [m]' : 'Position [m] \u2014 <span style="color:' + C.warn + '">unobservable</span>');
+    this.cPos.set({ x: x, xLabel: 't', cursor: c, series: sP });
+
+    var sV = [{ type: 'band', lo: r.vLo, hi: r.vHi, color: C.est, label: '\u00b12\u03c3', range: false }];
+    if (mv) sV.push({ type: 'dots', y: r.zv, color: C.meas, r: 1.6, alpha: 0.65, label: 'z', hoverLabel: 'z', range: true });
+    sV.push({ type: 'line', y: r.tv, color: C.truth, w: 2, label: 'truth', hoverLabel: 'v', range: true });
+    if (this.ghost) sV.push({ type: 'line', y: this.ghost.ev, color: C.alt2, w: 1.5, dash: true, alpha: 0.85, label: 'pin', hoverLabel: 'pin', range: false });
+    sV.push({ type: 'line', y: r.ev, color: C.est, w: 2, label: 'est', hoverLabel: 'v\u0302', range: false });
+    this.cVel.setTitle(mv ? 'Velocity [m/s]' : 'Velocity [m/s] \u2014 <span style="color:' + C.warn + '">inferred</span>');
+    this.cVel.set({ x: x, xLabel: 't', cursor: c, series: sV });
+
+    var lab = P.meas === 'pos' ? ['\u03b1=K_p', '\u03b2=K_v\u00b7\u0394t'] : (P.meas === 'vel' ? ['K_v', 'K_p/\u0394t'] : ['K_pp', 'K_vv']);
+    this.cK.set({ x: x, xLabel: 't', cursor: c, series: [
+      { type: 'line', y: r.g1, color: C.est, w: 2, label: lab[0], hoverLabel: lab[0] },
+      { type: 'line', y: r.g2, color: C.alt, w: 2, label: lab[1], hoverLabel: lab[1] }
+    ]});
+    var sE = [{ type: 'band', lo: r.eLo, hi: r.eHi, color: C.est, label: '\u00b12\u03c3', range: false }];
+    if (mp) sE.push({ type: 'dots', y: r.merr, color: C.meas, r: 1.3, alpha: 0.4, label: 'raw', range: true });
+    sE.push({ type: 'line', y: r.err, color: C.est, w: 1.8, label: 'err', hoverLabel: 'err', range: true });
+    this.cE.set({ x: x, xLabel: 't', cursor: c, series: sE });
+    this.syncPlayer();
+  }
+};
+
+// ======================= TAB 3: 2D TRACKING =======================
+function XYPlot(host, h, onHover) {
+  this.h = h; this.lockedBox = null; this.lastBox = null; this.hoverIdx = null; this.onHover = onHover || null;
+  host.innerHTML = '<div class="cw" style="height:' + h + 'px;--ch:' + h + 'px;--ch-m:285px"><canvas></canvas></div>';
+  this.wrap = host.querySelector('.cw'); this.cv = host.querySelector('canvas');
+  var self = this;
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { self.draw(); }).observe(this.wrap);
+  function nearestIdx(clientX, clientY) {
+    var d = self.d; if (!d || !self._xf) return null;
+    var rect = self.cv.getBoundingClientRect();
+    var px = clientX - rect.left, py = clientY - rect.top;
+    var X = self._xf.X, Y = self._xf.Y;
+    var cur = clamp(Math.floor(d.cursor), 0, d.tx.length - 1);
+    var best = null, bd = 900;
+    for (var i = 0; i <= cur; i++) {
+      var dx = X(d.ex[i]) - px, dy = Y(d.ey[i]) - py, dd = dx * dx + dy * dy;
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    return best;
+  }
+  this.cv.addEventListener('mousemove', function (e) { if (self.onHover) self.onHover(nearestIdx(e.clientX, e.clientY)); });
+  this.cv.addEventListener('mouseleave', function () { if (self.onHover) self.onHover(null); });
+  function addOpt(ev, fn) {
+    try { self.cv.addEventListener(ev, fn, { passive: false }); }
+    catch (e) { self.cv.addEventListener(ev, fn, false); }
+  }
+  addOpt('touchstart', function (e) {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var t = e.changedTouches[0], i = nearestIdx(t.clientX, t.clientY);
+    if (i != null && self.onHover) self.onHover(i);
+  });
+  addOpt('touchmove', function (e) {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    if (e.preventDefault) e.preventDefault();
+    var t = e.changedTouches[0];
+    if (self.onHover) self.onHover(nearestIdx(t.clientX, t.clientY));
+  });
+  addOpt('touchend', function () { if (self.onHover) self.onHover(null); });
+  addOpt('touchcancel', function () { if (self.onHover) self.onHover(null); });
+}
+XYPlot.prototype.lock = function (on) { this.lockedBox = (on && this.lastBox) ? copyArr(this.lastBox) : null; this.draw(); };
+XYPlot.prototype.setHover = function (idx) { this.hoverIdx = idx; this.draw(); };
+XYPlot.prototype.set = function (d) { this.d = d; this.draw(); };
+XYPlot.prototype.draw = function () {
+  var d = this.d; if (!d) return;
+  var W = this.wrap.clientWidth; if (!W) return;
+  var H = this.wrap.clientHeight || this.h; if (!H) return;
+  var dpr = window.devicePixelRatio || 1, cv = this.cv;
+  var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  var n = d.tx.length, x0, x1, y0, y1, i;
+  if (this.lockedBox) { x0 = this.lockedBox[0]; x1 = this.lockedBox[1]; y0 = this.lockedBox[2]; y1 = this.lockedBox[3]; }
+  else {
+    x0 = Infinity; x1 = -Infinity; y0 = Infinity; y1 = -Infinity;
+    for (i = 0; i < n; i++) {
+      if (d.tx[i] < x0) x0 = d.tx[i]; if (d.tx[i] > x1) x1 = d.tx[i];
+      if (d.ty[i] < y0) y0 = d.ty[i]; if (d.ty[i] > y1) y1 = d.ty[i];
+    }
+    if (d.radar) { if (0 < x0) x0 = 0; if (0 < y0) y0 = 0; if (0 > x1) x1 = 0; if (0 > y1) y1 = 0; }
+    var px = (x1 - x0) * 0.08 + 8, py = (y1 - y0) * 0.08 + 8;
+    x0 -= px; x1 += px; y0 -= py; y1 += py;
+  }
+  this.lastBox = [x0, x1, y0, y1];
+  var L = 38, R = 6, T = 6, B = 18, pw = W - L - R, ph = H - T - B;
+  if (pw < 20 || ph < 20) return;
+  var s = Math.min(pw / (x1 - x0), ph / (y1 - y0)), cx = L + pw / 2, cyy = T + ph / 2, mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+  function X(v) { return cx + (v - mx) * s; }
+  function Y(v) { return cyy - (v - my) * s; }
+  this._xf = { X: X, Y: Y };
+  var wx0 = mx - pw / 2 / s, wx1 = mx + pw / 2 / s, wy0 = my - ph / 2 / s, wy1 = my + ph / 2 / s;
+  ctx.font = '12px sans-serif'; ctx.strokeStyle = C.grid; ctx.fillStyle = C.muted; ctx.lineWidth = 1;
+  var xt = niceTicks(wx0, wx1, Math.max(2, Math.round(pw / 75)));
+  var yt = niceTicks(wy0, wy1, Math.max(2, Math.round(ph / 50)));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (i = 0; i < xt.t.length; i++) {
+    var xx = Math.round(X(xt.t[i])) + 0.5;
+    ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, T + ph); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillText(xt.t[i].toFixed(xt.dec), xx, T + ph + 3);
+  }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (i = 0; i < yt.t.length; i++) {
+    var yy = Math.round(Y(yt.t[i])) + 0.5;
+    ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + pw, yy); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.fillText(yt.t[i].toFixed(yt.dec), L - 4, yy);
+  }
+  ctx.save(); ctx.beginPath(); ctx.rect(L, T, pw, ph); ctx.clip();
+  var cur = clamp(Math.floor(d.cursor), 0, n - 1);
+  function path(ax, ay, end) {
+    ctx.beginPath(); var pen = false;
+    for (var k = 0; k <= end; k++) {
+      if (!isFinite(ax[k])) { pen = false; continue; }
+      if (pen) ctx.lineTo(X(ax[k]), Y(ay[k])); else { ctx.moveTo(X(ax[k]), Y(ay[k])); pen = true; }
+    }
+    ctx.stroke();
+  }
+  var kk = 2.4477;
+  // IE11-safe ellipse using save/translate/rotate/scale/arc!
+  function drawEll(idx, doFill, doStroke) {
+    var a = d.pxx[idx], b = d.pxy[idx], c = d.pyy[idx];
+    var m = (a + c) / 2, dm = (a - c) / 2, dd = Math.sqrt(dm * dm + b * b);
+    var l1 = m + dd, l2 = Math.max(m - dd, 0), ang = 0.5 * Math.atan2(2 * b, a - c);
+    var rx = Math.min(5000, Math.max(0.5, kk * Math.sqrt(l1) * s));
+    var ry = Math.min(5000, Math.max(0.5, kk * Math.sqrt(l2) * s));
+    ctx.save();
+    ctx.translate(X(d.ex[idx]), Y(d.ey[idx]));
+    ctx.rotate(-ang);
+    ctx.scale(rx, ry);
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, 2 * Math.PI);
+    ctx.restore();
+    if (doFill) ctx.fill();
+    if (doStroke) ctx.stroke();
+  }
+  ctx.strokeStyle = C.truth; ctx.globalAlpha = 0.25; setDash(ctx, [4, 4]); ctx.lineWidth = 1.2; path(d.tx, d.ty, n - 1); setDash(ctx, []);
+  if (d.showMeas) {
+    ctx.fillStyle = C.meas; ctx.globalAlpha = 0.55;
+    for (i = 0; i <= cur; i++) { if (!isFinite(d.mx[i])) continue; ctx.beginPath(); ctx.arc(X(d.mx[i]), Y(d.my[i]), 2, 0, 6.2832); ctx.fill(); }
+  }
+  if (d.showEll) {
+    ctx.strokeStyle = C.est; ctx.globalAlpha = 0.4; ctx.lineWidth = 1;
+    for (i = 0; i <= cur; i += 20) drawEll(i, false, true);
+  }
+  if (d.ghost) { ctx.strokeStyle = C.alt2; ctx.globalAlpha = 0.8; setDash(ctx, [5, 4]); ctx.lineWidth = 1.6; path(d.ghost.ex, d.ghost.ey, cur); setDash(ctx, []); }
+  ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = C.truth; path(d.tx, d.ty, cur);
+  ctx.strokeStyle = C.est; ctx.lineWidth = 2; path(d.ex, d.ey, cur);
+  var focus = (this.hoverIdx != null && this.hoverIdx <= cur) ? this.hoverIdx : cur;
+  ctx.fillStyle = C.est; ctx.strokeStyle = C.est;
+  ctx.globalAlpha = 0.15; drawEll(focus, true, false);
+  ctx.globalAlpha = 0.9; ctx.lineWidth = 1.5; drawEll(focus, false, true);
+  if (d.radar) {
+    ctx.globalAlpha = 1; ctx.fillStyle = C.alt;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0) - 7); ctx.lineTo(X(0) - 6, Y(0) + 5); ctx.lineTo(X(0) + 6, Y(0) + 5); ctx.closePath(); ctx.fill();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText('radar', X(0) + 9, Y(0));
+    if (isFinite(d.mx[focus])) {
+      ctx.strokeStyle = C.alt; ctx.globalAlpha = 0.4; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(d.mx[focus]), Y(d.my[focus])); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.strokeStyle = C.truth; ctx.beginPath(); ctx.arc(X(d.tx[focus]), Y(d.ty[focus]), 6, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = C.est; ctx.beginPath(); ctx.arc(X(d.ex[focus]), Y(d.ey[focus]), 4, 0, 6.2832); ctx.fill();
+  if (!d.avail[focus]) {
+    ctx.fillStyle = C.warn; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('NO MEAS \u2014 predicting', L + 6, T + 5);
+  }
+  ctx.restore(); ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.strokeRect(L + 0.5, T + 0.5, pw - 1, ph - 1);
+};
+
+var T3_CFG = {
+  scenLabel: 'Path',
+  scens: [['turns', 'Legs + turns'], ['circle', 'Circle'], ['fig8', 'Figure 8'], ['random', 'Random']],
+  sensors: [['gps', 'GPS (KF)'], ['radar', 'Radar (EKF)']],
+  presets: [
+    { label: 'GPS + Tunnel', p: { scen: 'turns', sa: 0.2, meas: 'gps', sxy: 3, pdrop: 0, tunnel: true, q: 10, rxy: 9, P0: 100, mode: 'kf' }, note: 'During 11\u201316s tunnel outage, filter coasts on velocity and the 95% ellipse grows.' },
+    { label: 'Radar EKF', p: { scen: 'turns', sa: 0.2, meas: 'radar', sr: 2, sth: 2.0, pdrop: 0, tunnel: false, q: 10, rr: 4, rth: 4, P0: 100, mode: 'kf' }, note: 'Nonlinear range/bearing EKF: ellipses stretch across the radar beam.' },
+    { label: 'Circle + Low q', p: { scen: 'circle', sa: 0.1, meas: 'gps', sxy: 3, pdrop: 0, tunnel: false, q: 0.3, rxy: 9, P0: 100, mode: 'kf' }, note: 'Constant-velocity model cuts outside curves until you raise q.' },
+    { label: '65% Dropout', p: { scen: 'turns', sa: 0.2, meas: 'gps', sxy: 3, pdrop: 0.65, tunnel: false, q: 6, rxy: 9, P0: 100, mode: 'kf' }, note: 'Even missing 65% of measurements, prediction bridges the gaps.' },
+    { label: 'Fixed \u03b1-\u03b2 (GPS)', p: { scen: 'turns', sa: 0.2, meas: 'gps', sxy: 3, pdrop: 0, tunnel: true, q: 10, rxy: 9, P0: 100, mode: 'fixed', alpha: 0.4, beta: 0.08 }, note: 'Fixed per-axis \u03b1-\u03b2 gain \u2014 compare tunnel recovery vs Kalman.' }
+  ]
+};
+
+var T3 = {
+  N: 400, dt: 0.1, seed: 1, cursor: 399, playing: false, ghost: null, locked: false,
+  P: { scen: 'turns', sa: 0.2, meas: 'gps', sxy: 3, sr: 2, sth: 1.5, pdrop: 0, tunnel: true, q: 10, rxy: 9, rr: 4, rth: 2.25, P0: 100, mode: 'kf', alpha: 0.5, beta: 0.1, showEll: true, showMeas: true },
+  charts: function () { return [this.cE, this.cV, this.cK]; },
+  setHover: function (idx) { this.xy.setHover(idx); var cs = this.charts(); for (var i = 0; i < cs.length; i++) cs[i].setHover(idx); },
+  setLock: function (on) { this.locked = on; this.xy.lock(on); var cs = this.charts(); for (var i = 0; i < cs.length; i++) cs[i].lock(on); },
+  togglePin: function () {
+    if (this.ghost) { this.ghost = null; showToast('Ghost cleared'); }
+    else if (this.r) { this.ghost = { ex: copyArr(this.r.ex), ey: copyArr(this.r.ey), esp: copyArr(this.r.esp), re: rmsFinite(this.r.eerr) }; showToast('Ghost pinned \u2014 tweak q or R to compare'); }
+    this.update();
+  },
+  matchReality: function () {
+    this.P.q = this.P.sa * this.P.sa; this.P.rxy = this.P.sxy * this.P.sxy; this.P.rr = this.P.sr * this.P.sr; this.P.rth = this.P.sth * this.P.sth; this.P.mode = 'kf';
+    this.dock.syncAll(); this.update(); showToast('Matched q & R to reality');
+  },
+  init: function () {
+    var self = this;
+    function onHover(i) { self.setHover(i); }
+    function onClick(i) { self.cursor = i; self.playing = false; self.render(); }
+    function onParam(k) {
+      if (k === 'showEll' || k === 'showMeas') { self.render(); return; }
+      if (k === 'scen' || k === 'meas') { self.ghost = null; self.setLock(false); self.bar.sync(); self.dock.syncAll(); syncGlobalButtons(); }
+      if (k === 'sa' || k === 'sxy' || k === 'sr' || k === 'sth' || k === 'pdrop' || k === 'tunnel') { self.ghost = null; syncGlobalButtons(); }
+      self.update();
+    }
+    function onPreset(pr) { assignObj(self.P, pr.p); self.ghost = null; self.setLock(false); self.bar.sync(); self.dock.syncAll(); syncGlobalButtons(); self.update(); }
+
+    this.bar = buildDesktopBar(document.getElementById('t3-bar'), this.P, T3_CFG, onParam, onPreset);
+    this.dock = buildDock(document.getElementById('t3-ctrl'), this.P, [
+      { title: 'Filter Tuning', deck: 'filter', items: [
+        { t: 'range', k: 'q', label: 'q (accel var)', min: 1e-4, max: 1000, log: true, fmt: fvar, badge: function (P) { return ratioBadge(P.q, P.sa * P.sa); }, tip: 'Turn allowance' },
+        { t: 'range', k: 'rxy', label: 'R (GPS var [m&sup2;])', min: 0.01, max: 1000, log: true, fmt: fvar, show: function (P) { return P.meas === 'gps'; }, badge: function (P) { return ratioBadge(P.rxy, P.sxy * P.sxy); }, tip: 'GPS distrust' },
+        { t: 'range', k: 'rr', label: 'R<sub>r</sub> (range [m&sup2;])', min: 0.01, max: 1000, log: true, fmt: fvar, show: function (P) { return P.meas === 'radar'; }, badge: function (P) { return ratioBadge(P.rr, P.sr * P.sr); } },
+        { t: 'range', k: 'rth', label: 'R<sub>&theta;</sub> (bearing [deg&sup2;])', min: 0.001, max: 100, log: true, fmt: fvar, show: function (P) { return P.meas === 'radar'; }, badge: function (P) { return ratioBadge(P.rth, P.sth * P.sth); } },
+        { t: 'segmented', k: 'mode', label: 'Gain mode', opts: [['kf', 'Kalman / EKF'], ['fixed', 'Fixed &alpha;-&beta;']] },
+        { t: 'range', k: 'alpha', label: '&alpha; (pos gain)', min: 0.005, max: 1, step: 0.005, fmt: function (v) { return v.toFixed(3); }, show: function (P) { return P.mode === 'fixed' && P.meas === 'gps'; } },
+        { t: 'range', k: 'beta', label: '&beta; (vel gain &middot; &Delta;t)', min: 0.0005, max: 1, log: true, fmt: function (v) { return v.toFixed(4); }, show: function (P) { return P.mode === 'fixed' && P.meas === 'gps'; } },
+        { t: 'note', html: 'Fixed &alpha;-&beta; is GPS-only; EKF gain is used for Radar.', show: function (P) { return P.mode === 'fixed' && P.meas !== 'gps'; } }
+      ]},
+      { title: 'Path & Sensor', deck: 'scene', mobileOnly: true, items: [
+        { t: 'segmented', k: 'scen', label: 'Path', cols: 2, opts: T3_CFG.scens },
+        { t: 'segmented', k: 'meas', label: 'Sensor', cols: 2, opts: T3_CFG.sensors }
+      ]},
+      { title: 'Reality & Outages', deck: 'scene', collapsible: true, open: true, items: [
+        { t: 'check', k: 'tunnel', label: 'Tunnel outage (11\u201316 s)' },
+        { t: 'range', k: 'pdrop', label: 'Random dropout', min: 0, max: 0.9, step: 0.05, fmt: function (v) { return (v * 100).toFixed(0) + '%'; } },
+        { t: 'range', k: 'sxy', label: 'True GPS &sigma; [m]', min: 0.1, max: 30, log: true, show: function (P) { return P.meas === 'gps'; } },
+        { t: 'range', k: 'sr', label: 'True range &sigma;<sub>r</sub> [m]', min: 0.1, max: 30, log: true, show: function (P) { return P.meas === 'radar'; } },
+        { t: 'range', k: 'sth', label: 'True bearing &sigma;<sub>&theta;</sub> [deg]', min: 0.05, max: 10, log: true, show: function (P) { return P.meas === 'radar'; } },
+        { t: 'range', k: 'sa', label: 'True accel &sigma;<sub>a</sub> [m/s&sup2;]', min: 1e-3, max: 10, log: true },
+        { t: 'range', k: 'P0', label: 'Initial P&#8320;', min: 0.1, max: 1e5, log: true, fmt: fvar },
+        { t: 'check', k: 'showEll', label: 'Show 95% ellipses' },
+        { t: 'check', k: 'showMeas', label: 'Show raw measurements' }
+      ]}
+    ], T3_CFG, onParam, onPreset);
+
+    setupPlayer(this, document.getElementById('t3-player'), document.getElementById('t3-mplayer'), document.querySelector('[data-mfooter="t3"]'));
+    this.xy = new XYPlot(document.getElementById('t3-xy'), 320, onHover);
+    this.cE = new Chart(document.getElementById('t3-e'), { h: 145, title: 'Position error [m]', onHover: onHover, onClickIdx: onClick });
+    this.cV = new Chart(document.getElementById('t3-v'), { h: 145, title: 'Speed [m/s] (inferred)', onHover: onHover, onClickIdx: onClick });
+    this.cK = new Chart(document.getElementById('t3-k'), { h: 145, title: 'Effective gains (log)', ylog: true, onHover: onHover, onClickIdx: onClick });
+    this.xs = new Array(this.N);
+    for (var i = 0; i < this.N; i++) this.xs[i] = i * this.dt;
+    this.update();
+  },
+  update: function () {
+    var P = this.P, N = this.N, dt = this.dt, D = Math.PI / 180, k;
+    if (this.ns !== this.seed) {
+      var b = this.seed * 307;
+      this.wa1 = normals(b + 1, N); this.wa2 = normals(b + 2, N);
+      this.wm1 = normals(b + 3, N); this.wm2 = normals(b + 4, N);
+      this.ud = uniforms(b + 5, N); this.ns = this.seed;
+    }
+    var p, v, acc;
+    if (P.scen === 'circle') {
+      var c = [120, 100], Rr = 50, om = 2 * Math.PI / 20;
+      p = [c[0] + Rr, c[1]]; v = [0, Rr * om];
+      acc = function (t, pos) { return [om * om * (c[0] - pos[0]), om * om * (c[1] - pos[1])]; };
+    } else if (P.scen === 'fig8') {
+      var A = 80, Bb = 50, om8 = 2 * Math.PI / 40;
+      p = [120, 100]; v = [A * om8, 2 * Bb * om8];
+      acc = function (t) { return [-om8 * om8 * A * Math.sin(om8 * t), -4 * om8 * om8 * Bb * Math.sin(2 * om8 * t)]; };
+    } else if (P.scen === 'turns') {
+      var w0 = Math.PI / 8;
+      p = [30, 30]; v = [10, 0];
+      acc = function (t, pos, vel) {
+        var w = ((t >= 6 && t < 10) || (t >= 16 && t < 20)) ? w0 : (((t >= 24 && t < 28) || (t >= 34 && t < 38)) ? -w0 : 0);
+        return [-w * vel[1], w * vel[0]];
+      };
+    } else {
+      p = [100, 100]; v = [4, 2];
+      acc = function () { return [0, 0]; };
+    }
+    var tx = newArr(N), ty = newArr(N), tvx = newArr(N), tvy = newArr(N);
+    for (k = 0; k < N; k++) {
+      tx[k] = p[0]; ty[k] = p[1]; tvx[k] = v[0]; tvy[k] = v[1];
+      var h = dt / 10, n1 = P.sa * this.wa1[k], n2 = P.sa * this.wa2[k];
+      for (var s = 0; s < 10; s++) {
+        var t = k * dt + s * h, a = acc(t, p, v);
+        v = [v[0] + (a[0] + n1) * h, v[1] + (a[1] + n2) * h];
+        p = [p[0] + v[0] * h, p[1] + v[1] * h];
+      }
+    }
+    var radar = P.meas === 'radar';
+    var mx = newArr(N, NaN), my = newArr(N, NaN), zr = newArr(N), zth = newArr(N), avail = newArr(N, 0), rxCount = 0;
+    for (k = 0; k < N; k++) {
+      var tt = k * dt;
+      avail[k] = (k === 0) || (this.ud[k] >= P.pdrop && !(P.tunnel && tt >= 11 && tt < 16)) ? 1 : 0;
+      if (avail[k]) rxCount++;
+      if (radar) {
+        zr[k] = hypot2(tx[k], ty[k]) + P.sr * this.wm1[k];
+        zth[k] = Math.atan2(ty[k], tx[k]) + P.sth * D * this.wm2[k];
+        if (avail[k]) { mx[k] = zr[k] * Math.cos(zth[k]); my[k] = zr[k] * Math.sin(zth[k]); }
+      } else if (avail[k]) {
+        mx[k] = tx[k] + P.sxy * this.wm1[k]; my[k] = ty[k] + P.sxy * this.wm2[k];
+      }
+    }
+    var F = [[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, 1, 0], [0, 0, 0, 1]], Ft = tr(F);
+    var q = P.q, dt2 = dt * dt, a4 = q * dt2 * dt2 / 4, b3 = q * dt2 * dt / 2, c2 = q * dt2;
+    var Qd = [[a4, 0, b3, 0], [0, a4, 0, b3], [b3, 0, c2, 0], [0, b3, 0, c2]];
+    var fixed = P.mode === 'fixed' && !radar;
+    var Kfx = fixed ? [[P.alpha, 0], [0, P.alpha], [P.beta / dt, 0], [0, P.beta / dt]] : null;
+    var x = [mx[0], my[0], 0, 0];
+    var Pm = [[P.P0, 0, 0, 0], [0, P.P0, 0, 0], [0, 0, P.P0, 0], [0, 0, 0, P.P0]];
+    var ex = newArr(N), ey = newArr(N), evx = newArr(N), evy = newArr(N);
+    var pxx = newArr(N), pxy = newArr(N), pyy = newArr(N), gp = newArr(N, NaN), gv = newArr(N, NaN);
+    var inside = 0, nUpd = 0;
+    for (k = 0; k < N; k++) {
+      if (k > 0) {
+        x = [x[0] + dt * x[2], x[1] + dt * x[3], x[2], x[3]];
+        Pm = madd(mm(mm(F, Pm), Ft), Qd);
+        if (avail[k]) {
+          var H, Rm, y;
+          if (!radar) { H = [[1, 0, 0, 0], [0, 1, 0, 0]]; Rm = [[P.rxy, 0], [0, P.rxy]]; y = [mx[k] - x[0], my[k] - x[1]]; }
+          else {
+            var px0 = x[0], py0 = x[1], r2 = Math.max(px0 * px0 + py0 * py0, 1e-6), r0 = Math.sqrt(r2);
+            H = [[px0 / r0, py0 / r0, 0, 0], [-py0 / r2, px0 / r2, 0, 0]];
+            Rm = [[P.rr, 0], [0, P.rth * D * D]];
+            y = [zr[k] - r0, wrapAng(zth[k] - Math.atan2(py0, px0))];
+          }
+          var U = kfUpdate(x, Pm, y, H, Rm, Kfx);
+          x = U.x; Pm = U.P;
+          var KH = mm(U.K, H);
+          gp[k] = (KH[0][0] + KH[1][1]) / 2;
+          gv[k] = (KH[2][0] + KH[3][1]) / 2 * dt;
+          nUpd++;
+          if (U.nis <= 5.991) inside++;
+        }
+      }
+      ex[k] = x[0]; ey[k] = x[1]; evx[k] = x[2]; evy[k] = x[3];
+      pxx[k] = Pm[0][0]; pxy[k] = Pm[0][1]; pyy[k] = Pm[1][1];
+    }
+    var r = { tx: tx, ty: ty, mx: mx, my: my, ex: ex, ey: ey, pxx: pxx, pxy: pxy, pyy: pyy, avail: avail, gp: gp, gv: gv, radar: radar };
+    r.eerr = mapArr(ex, function (val, i) { return hypot2(val - tx[i], ey[i] - ty[i]); });
+    r.merr = mapArr(mx, function (val, i) { return hypot2(val - tx[i], my[i] - ty[i]); });
+    r.sig = mapArr(pxx, function (val, i) { return Math.sqrt(Math.max(val + pyy[i], 0)); });
+    r.tsp = mapArr(tvx, function (val, i) { return hypot2(val, tvy[i]); });
+    r.esp = mapArr(evx, function (val, i) { return hypot2(val, evy[i]); });
+    r.out = mapArr(avail, function (a) { return !a; });
+    var verr = mapArr(evx, function (val, i) { return hypot2(val - tvx[i], evy[i] - tvy[i]); });
+    this.r = r;
+    var cons = nUpd ? inside / nUpd : NaN, re = rmsFinite(r.eerr);
+    var dl = deltaFmt(re, this.ghost ? this.ghost.re : null);
+    renderStats(document.getElementById('t3-stats'), [
+      { l: 'Raw', v: fmt(rmsFinite(r.merr)) + 'm', c: C.meas },
+      { l: 'Est', v: fmt(re) + 'm', c: C.est, d: dl.d, dc: dl.dc },
+      { l: 'Vel', v: fmt(rmsFinite(verr)) + 'm/s' },
+      { l: 'Max', v: fmt(maxFinite(r.eerr)) + 'm' },
+      { l: 'Rx', v: (100 * rxCount / N).toFixed(0) + '%' },
+      { l: 'Consist', v: isFinite(cons) ? (cons * 100).toFixed(0) + '%' : '\u2014', c: consColor(cons) }
+    ]);
+    var leg = [
+      '<span class="lg-item">' + swatch({ type: 'line', color: C.truth }) + 'truth</span>',
+      '<span class="lg-item">' + swatch({ type: 'dots', color: C.meas }) + 'meas</span>',
+      '<span class="lg-item">' + swatch({ type: 'line', color: C.est }) + 'est</span>',
+      '<span class="lg-item">' + swatch({ type: 'band', color: C.est }) + '95%</span>'
+    ];
+    if (this.ghost) leg.push('<span class="lg-item">' + swatch({ type: 'line', color: C.alt2, dash: true }) + 'pin</span>');
+    document.getElementById('t3-xylegend').innerHTML = leg.join('');
+    this.render();
+  },
+  render: function () {
+    var r = this.r, c = this.cursor, x = this.xs, P = this.P;
+    var xyData = assignObj({}, r);
+    xyData.cursor = c; xyData.showEll = P.showEll; xyData.showMeas = P.showMeas; xyData.ghost = this.ghost;
+    this.xy.set(xyData);
+    this.cE.set({ x: x, xLabel: 't', cursor: c, include: [0], series: [
+      { type: 'shade', mask: r.out, color: C.warn, label: 'out' },
+      { type: 'dots', y: r.merr, color: C.meas, r: 1.4, alpha: 0.45, label: 'raw', range: true },
+      { type: 'line', y: r.eerr, color: C.est, w: 1.8, label: 'est', hoverLabel: 'err', range: true },
+      { type: 'line', y: r.sig, color: C.alt, w: 1.4, dash: true, label: '\u03c3', hoverLabel: '\u03c3', range: false }
+    ]});
+    var sv = [
+      { type: 'shade', mask: r.out, color: C.warn },
+      { type: 'line', y: r.tsp, color: C.truth, w: 2, label: 'true', hoverLabel: 'v', range: true }
+    ];
+    if (this.ghost) sv.push({ type: 'line', y: this.ghost.esp, color: C.alt2, w: 1.4, dash: true, label: 'pin', range: false });
+    sv.push({ type: 'line', y: r.esp, color: C.est, w: 1.8, label: 'est', hoverLabel: 'v\u0302', range: true });
+    this.cV.set({ x: x, xLabel: 't', cursor: c, include: [0], series: sv });
+    this.cK.set({ x: x, xLabel: 't', cursor: c, series: [
+      { type: 'shade', mask: r.out, color: C.warn },
+      { type: 'line', y: r.gp, color: C.est, w: 2, label: 'pos K', hoverLabel: 'Kp' },
+      { type: 'line', y: r.gv, color: C.alt, w: 2, label: 'vel K\u00b7\u0394t', hoverLabel: 'Kv' }
+    ]});
+    this.syncPlayer();
+  }
+};
+
+// ======================= TAB 5: SMARTPHONE TILT-BALL =======================
+var T5_CFG = {
+  deckLabels: ['&#127899; Filter', '&#128225; Sensors', '&#9889; Presets'],
+  chipText: function (P) {
+    var cnt = (P.sCam ? 1 : 0) + (P.sRad ? 1 : 0) + (P.sUwb ? 1 : 0) + (P.sVel ? 1 : 0);
+    return cnt + (cnt === 1 ? ' sensor' : ' sensors') + ' \u00b7 ' + P.rate + 'Hz';
+  },
+  presets: [
+    { label: 'Cam + IMU (Optimal)', p: { sCam: true, sRad: false, sUwb: false, sVel: false, useImu: true, shadow: false, hideTruth: false, q: 0.08, rMult: 1, mode: 'kf', scam: 0.14 }, note: 'Camera (x, y) fused with phone accelerometer u gives tight, responsive tracking.' },
+    { label: 'Lost in Shadow!', p: { sCam: true, sRad: false, sUwb: false, sVel: false, useImu: false, shadow: true, hideTruth: false, q: 0.4, rMult: 1, mode: 'kf', scam: 0.12 }, note: 'Right half blocks the camera with no IMU \u2014 watch the 95% ellipse balloon while coasting!' },
+    { label: 'Multi-Sensor Rescue', p: { sCam: true, sRad: false, sUwb: true, sVel: false, useImu: true, shadow: true, hideTruth: false, q: 0.08, rMult: 1, mode: 'kf', scam: 0.12, suwb: 0.12 }, note: 'Camera drops in the shadow zone, yet 3-anchor UWB arcs + IMU bridge the blind spot cleanly.' },
+    { label: 'Corner Radar EKF', p: { sCam: false, sRad: true, sUwb: false, sVel: false, useImu: true, shadow: false, hideTruth: false, q: 0.08, rMult: 1, mode: 'kf', srr: 0.08, srth: 5 }, note: 'Nonlinear polar Radar (r, \u03b8) EKF: ellipses stretch perpendicular to the radar beam.' },
+    { label: 'UWB Trilateration', p: { sCam: false, sRad: false, sUwb: true, sVel: false, useImu: false, shadow: false, hideTruth: false, q: 0.6, rMult: 1, mode: 'kf', suwb: 0.10 }, note: 'Three distance beacons (d\u2081\u2013d\u2083) in the corners \u2014 intersecting range circles uniquely track 2D state.' },
+    { label: 'Doppler Only (Drift!)', p: { sCam: false, sRad: false, sUwb: false, sVel: true, useImu: false, shadow: false, hideTruth: false, q: 0.4, rMult: 1, mode: 'kf', svel: 0.15 }, note: 'Velocity (vx, vy) alone is crisp, but position is unobservable \u2014 uncertainty grows forever!' }
+  ]
+};
+
+var T5 = {
+  seed: 1, playing: true, ghost: null, locked: false,
+  hx: 1.30, hy: 1.0, rb: 0.065, dt: 1 / 60, acc: 0, stepCount: 0,
+  simTime: 0, lastFrameTs: 0, rng: null,
+  autoTilt: true, imuLive: false, orientLive: false, motionCount: 0, numericOrientCount: 0,
+  imuEvents: 0, imuSource: 'none', permState: 'prompt', sandboxBlocked: false, warnDismissed: false,
+  holdTilt: false, _listenersBound: false, _genSensor: null, _probeTimer: 0,
+  isIos: (/iPad|iPhone|iPod/i.test(navigator.userAgent || '') || ((navigator.platform || '') === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)),
+  iosPermNeeded: false, iosPromptDismissed: false,
+  rawTx: 0, rawTy: 0, zeroTx: 0, zeroTy: 0,
+  touchActive: false, touchTx: 0, touchTy: 0,
+  txDeg: 0, tyDeg: 0,
+  ball: { px: 0, py: 0, vx: 0.75, vy: 0.45, trailX: [], trailY: [] },
+  kf: null, ghostKf: null, ghostCfg: null,
+  lastMeas: null, occluded: false,
+  hist: { t: [], err: [], rawErr: [], sig2: [], tSpd: [], eSpd: [], gErr: [], gSpd: [] },
+  P: {
+    sCam: true, sRad: false, sUwb: false, sVel: false, useImu: true,
+    shadow: false, hideTruth: false, showMeas: true,
+    rate: '20', q: 0.08, rMult: 1, mode: 'kf', alpha: 0.35, beta: 0.06,
+    scam: 0.14, srr: 0.08, srth: 4.0, suwb: 0.10, svel: 0.15,
+    sa: 0.25, simu: 0.22, drag: 1.15
+  },
+  randn: function () {
+    if (!this.rng) this.rng = mulberry32(this.seed * 733 + 17);
+    var u = 0; while (u === 0) u = this.rng();
+    var v = this.rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  },
+  makeFilter: function (px, py, vx, vy, P0) {
+    return {
+      x: [px, py, vx, vy],
+      P: [[P0, 0, 0, 0], [0, P0, 0, 0], [0, 0, P0, 0], [0, 0, 0, P0]],
+      trailX: [], trailY: [], effK: 0
+    };
+  },
+  snapshotCfg: function () {
+    var P = this.P;
+    return {
+      sCam: P.sCam, sRad: P.sRad, sUwb: P.sUwb, sVel: P.sVel, useImu: P.useImu,
+      q: P.q, rMult: P.rMult, mode: P.mode, alpha: P.alpha, beta: P.beta
+    };
+  },
+  charts: function () { return [this.cE, this.cV]; },
+  setLock: function (on) {
+    this.locked = on;
+    this.cE.lock(on);
+    this.cV.lock(on);
+  },
+  togglePin: function () {
+    if (this.ghost) {
+      this.ghost = null; this.ghostKf = null; this.ghostCfg = null;
+      this.hist.gErr = []; this.hist.gSpd = [];
+      showToast('Ghost filter cleared');
+    } else if (this.kf) {
+      this.ghost = true;
+      this.ghostCfg = this.snapshotCfg();
+      this.ghostKf = {
+        x: copyArr(this.kf.x),
+        P: [copyArr(this.kf.P[0]), copyArr(this.kf.P[1]), copyArr(this.kf.P[2]), copyArr(this.kf.P[3])],
+        trailX: copyArr(this.kf.trailX),
+        trailY: copyArr(this.kf.trailY),
+        effK: this.kf.effK
+      };
+      this.hist.gErr = copyArr(this.hist.err);
+      this.hist.gSpd = copyArr(this.hist.eSpd);
+      showToast('Ghost pinned \u2014 tweak Q, R or sensors to compare');
+    }
+    this.updateLegend();
+    this.render();
+  },
+  matchReality: function () {
+    this.P.q = clamp(this.P.sa * this.P.sa, 0.001, 200);
+    this.P.rMult = 1;
+    this.P.mode = 'kf';
+    this.dock.syncAll();
+    this.updateLegend();
+    showToast('Matched q & R to reality');
+  },
+  kickBall: function () {
+    this.seed++;
+    this.rng = mulberry32(this.seed * 733 + 17);
+    var ang = this.rng() * 2 * Math.PI;
+    var mag = 1.4 + this.rng() * 0.9;
+    this.ball.vx += Math.cos(ang) * mag;
+    this.ball.vy += Math.sin(ang) * mag;
+    this.ball.vx = clamp(this.ball.vx, -2.8, 2.8);
+    this.ball.vy = clamp(this.ball.vy, -2.8, 2.8);
+    showToast('Random kick applied!');
+  },
+  resetBall: function (keepToast) {
+    this.ball = { px: 0, py: 0, vx: 0.72, vy: 0.46, trailX: [], trailY: [] };
+    this.kf = this.makeFilter(0, 0, 0, 0, 0.45);
+    if (this.ghost && this.ghostCfg) this.ghostKf = this.makeFilter(0, 0, 0, 0, 0.45);
+    this.lastMeas = null; this.occluded = false;
+    this.hist = { t: [], err: [], rawErr: [], sig2: [], tSpd: [], eSpd: [], gErr: [], gSpd: [] };
+    this.simTime = 0; this.stepCount = 0; this.acc = 0;
+    if (!keepToast) showToast('Ball centered & covariance reset');
+    this.render();
+  },
+  zeroTilt: function () {
+    if (this.imuLive) {
+      this.zeroTx = this.rawTx;
+      this.zeroTy = this.rawTy;
+      showToast('Flat angle calibrated!');
+    } else {
+      this.touchTx = 0;
+      this.touchTy = 0;
+      this.txDeg = 0;
+      this.tyDeg = 0;
+      showToast('Tilt leveled to 0\u00b0');
+    }
+  },
+  isInsecureContext: function () {
+    var proto = '';
+    var host = '';
+    try { proto = (window.location && window.location.protocol) ? window.location.protocol : ''; } catch (e) {}
+    try { host = (window.location && window.location.hostname) ? window.location.hostname : ''; } catch (e) {}
+    if (window.isSecureContext === false) return true;
+    if (proto === 'content:') return true;
+    if (proto === 'http:' && host !== 'localhost' && host !== '127.0.0.1') return true;
+    return false;
+  },
+  getScreenAngle: function () {
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+      return window.screen.orientation.angle;
+    }
+    if (typeof window.orientation === 'number') return window.orientation;
+    return 0;
+  },
+  mapGravityToScreen: function (gxd, gyd) {
+    var D = Math.PI / 180;
+    var a = this.getScreenAngle() * D;
+    var ca = Math.cos(a), sa = Math.sin(a);
+    var gxs = gxd * ca - gyd * sa;
+    var gys = gxd * sa + gyd * ca;
+    return [
+      Math.asin(clamp(gxs, -1, 1)) / D,
+      Math.asin(clamp(gys, -1, 1)) / D
+    ];
+  },
+  syncTiltUi: function () {
+    var badge = document.getElementById('t5-mode-badge');
+    var btnAuto = document.getElementById('t5-btn-auto');
+    var btnHold = document.getElementById('t5-btn-hold');
+    var btnImu = document.getElementById('t5-btn-imu');
+    var btnPause = document.getElementById('t5-btn-pause');
+    var iosBtn = document.getElementById('t5-ios-btn');
+    var warnEl = document.getElementById('t5-imu-warn');
+    var warnTxt = document.getElementById('t5-imu-warn-txt');
+    var insecure = this.isInsecureContext();
+    if (badge) {
+      if (this.touchActive) { badge.textContent = 'Touch'; remClass(badge, 'live'); }
+      else if (this.imuLive && !this.autoTilt) { badge.textContent = 'IMU Live'; addClass(badge, 'live'); }
+      else if (this.autoTilt) { badge.textContent = 'Auto'; remClass(badge, 'live'); }
+      else if (this.holdTilt) { badge.textContent = 'Hold'; remClass(badge, 'live'); }
+      else { badge.textContent = 'Drag Board'; remClass(badge, 'live'); }
+    }
+    if (btnAuto) setClass(btnAuto, 'active', !!this.autoTilt);
+    if (btnHold) setClass(btnHold, 'active', !!this.holdTilt);
+    var showPrompt = !!(this.iosPermNeeded && !this.imuLive && !this.iosPromptDismissed && !insecure);
+    if (iosBtn) setClass(iosBtn, 'hidden', !showPrompt);
+    var showWarn = !!(!this.imuLive && (insecure || this.sandboxBlocked) && !this.warnDismissed && !showPrompt);
+    if (warnEl) {
+      setClass(warnEl, 'hidden', !showWarn);
+      if (showWarn && warnTxt) {
+        var proto = '';
+        try { proto = (window.location && window.location.protocol) ? window.location.protocol : ''; } catch (e) {}
+        if (insecure) {
+          warnTxt.textContent = 'Tilt sensors are blocked in this viewer (non-HTTPS ' + (proto || 'local') + '). Open via HTTPS / Chrome, or drag the board with Hold or Auto.';
+        } else {
+          warnTxt.textContent = 'Phone tilt sensor sent no readings (viewer may block motion access). Use drag + Hold or Auto, or open over HTTPS in Safari / Chrome.';
+        }
+      }
+    }
+    if (btnImu) {
+      setClass(btnImu, 'hidden', showPrompt || (this.imuLive && !this.autoTilt));
+      btnImu.innerHTML = '&#128242;';
+    }
+    if (btnPause) btnPause.innerHTML = this.playing ? '&#9208;' : '&#9654;';
+  },
+  updateDiag: function () {
+    var el = document.getElementById('t5-diag');
+    if (!el) return;
+    var proto = '';
+    try { proto = (window.location && window.location.protocol) ? window.location.protocol : 'unknown'; } catch (e) {}
+    var sec = this.isInsecureContext() ? 'no' : 'yes';
+    el.textContent = 'Sensor status: ' + proto + ' \u00b7 secure=' + sec + ' \u00b7 src=' + this.imuSource + ' \u00b7 events=' + this.imuEvents + ' \u00b7 raw=' + Math.round(this.rawTx) + '\u00b0,' + Math.round(this.rawTy) + '\u00b0';
+  },
+  attachImuListeners: function (forceRebind) {
+    var self = this;
+    var D = Math.PI / 180;
+    if (!window.addEventListener) return;
+    if (!this._onOrient) {
+      this._onOrient = function (e) { self.handleOrientation(e, false); };
+      this._onOrientAbs = function (e) { self.handleOrientation(e, true); };
+      this._onMotion = function (e) { self.handleMotion(e, D); };
+    }
+    if (forceRebind && this._listenersBound && window.removeEventListener) {
+      try { window.removeEventListener('deviceorientation', this._onOrient, false); } catch (e1) {}
+      try { window.removeEventListener('deviceorientationabsolute', this._onOrientAbs, false); } catch (e2) {}
+      try { window.removeEventListener('devicemotion', this._onMotion, false); } catch (e3) {}
+      this._listenersBound = false;
+    }
+    if (!this._listenersBound) {
+      window.addEventListener('deviceorientation', this._onOrient, false);
+      window.addEventListener('deviceorientationabsolute', this._onOrientAbs, false);
+      window.addEventListener('devicemotion', this._onMotion, false);
+      this._listenersBound = true;
+    }
+  },
+  handleOrientation: function (e, isAbs) {
+    var D = Math.PI / 180;
+    if (!e || e.beta == null || e.gamma == null) return;
+    if (!isFinite(e.beta) || !isFinite(e.gamma)) return;
+    if (isAbs && this.imuSource === 'gyro') return;
+    this.numericOrientCount++;
+    if (this.numericOrientCount === 1 && Math.abs(e.beta) < 0.01 && Math.abs(e.gamma) < 0.01) return;
+    var gxd = Math.sin(e.gamma * D) * Math.cos(e.beta * D);
+    var gyd = -Math.sin(e.beta * D);
+    var mapped = this.mapGravityToScreen(gxd, gyd);
+    this.rawTx = mapped[0];
+    this.rawTy = mapped[1];
+    this.imuEvents++;
+    this.imuSource = isAbs ? 'abs-gyro' : 'gyro';
+    this.sandboxBlocked = false;
+    if (!this.imuLive) {
+      this.zeroTx = this.rawTx;
+      this.zeroTy = this.rawTy;
+    }
+    if (!this.orientLive) {
+      this.orientLive = true;
+      this.imuLive = true;
+      this.autoTilt = false;
+      this.syncTiltUi();
+    }
+  },
+  handleMotion: function (e) {
+    if (this.orientLive) return;
+    var a = (e && e.accelerationIncludingGravity) ? e.accelerationIncludingGravity : (e ? e.acceleration : null);
+    if (!a || a.x == null || a.y == null) return;
+    if (!isFinite(a.x) || !isFinite(a.y)) return;
+    if (Math.abs(a.x) <= 0.001 && Math.abs(a.y) <= 0.001 && (a.z == null || Math.abs(a.z) <= 0.1)) return;
+    this.motionCount++;
+    if (this.motionCount < 2) return;
+    var sgn = this.isIos ? 1 : -1;
+    var gMag = Math.max(9.81, hypot2(hypot2(a.x, a.y), a.z || 9.81));
+    var gxd = clamp(sgn * a.x / gMag, -1, 1);
+    var gyd = clamp(sgn * a.y / gMag, -1, 1);
+    var mapped = this.mapGravityToScreen(gxd, gyd);
+    this.rawTx = mapped[0];
+    this.rawTy = mapped[1];
+    this.imuEvents++;
+    this.imuSource = 'accel';
+    this.sandboxBlocked = false;
+    if (!this.imuLive) {
+      this.imuLive = true;
+      this.zeroTx = this.rawTx;
+      this.zeroTy = this.rawTy;
+      this.autoTilt = false;
+      this.syncTiltUi();
+    }
+  },
+  tryStartGenericSensors: function () {
+    var self = this;
+    if (this.imuLive || this.isInsecureContext() || this._genSensor) return;
+    var Ctor = window.GravitySensor || window.Accelerometer;
+    if (typeof Ctor !== 'function') return;
+    try {
+      var sn = new Ctor({ frequency: 30 });
+      this._genSensor = sn;
+      if (sn.addEventListener) {
+        sn.addEventListener('reading', function () {
+          if (self.orientLive || self.imuSource === 'accel') return;
+          if (sn.x == null || sn.y == null || !isFinite(sn.x) || !isFinite(sn.y)) return;
+          var gxd = clamp(-sn.x / 9.81, -1, 1);
+          var gyd = clamp(-sn.y / 9.81, -1, 1);
+          var mapped = self.mapGravityToScreen(gxd, gyd);
+          self.rawTx = mapped[0];
+          self.rawTy = mapped[1];
+          self.imuEvents++;
+          self.imuSource = 'sensor';
+          self.sandboxBlocked = false;
+          if (!self.imuLive) {
+            self.imuLive = true;
+            self.zeroTx = self.rawTx;
+            self.zeroTy = self.rawTy;
+            self.autoTilt = false;
+            self.syncTiltUi();
+          }
+        });
+        sn.addEventListener('error', function () { self._genSensor = null; });
+      }
+      sn.start();
+    } catch (e) {
+      this._genSensor = null;
+    }
+  },
+  scheduleSensorProbe: function (ms) {
+    var self = this;
+    if (this._probeTimer) clearTimeout(this._probeTimer);
+    this._probeTimer = setTimeout(function () {
+      self._probeTimer = 0;
+      if (!self.imuLive) {
+        self.sandboxBlocked = true;
+        self.syncTiltUi();
+      }
+    }, ms);
+  },
+  requestImuPermission: function (fromTabTap) {
+    var self = this;
+    if (this.imuLive) {
+      this.autoTilt = false;
+      this.zeroTx = this.rawTx; this.zeroTy = this.rawTy;
+      this.syncTiltUi();
+      if (!fromTabTap) showToast('Using live phone tilt!');
+      return;
+    }
+    var proto = '';
+    try { proto = (window.location && window.location.protocol) ? window.location.protocol : ''; } catch (e) {}
+    if (this.isInsecureContext()) {
+      this.sandboxBlocked = true;
+      this.syncTiltUi();
+      if (!fromTabTap) showToast('Tilt blocked in non-HTTPS viewer \u2014 use drag + Hold or Auto');
+      return;
+    }
+    var hasOrientPerm = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+    var hasMotionPerm = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+    if (hasOrientPerm || hasMotionPerm) {
+      var pending = [];
+      var p1 = null, p2 = null;
+      if (hasOrientPerm) {
+        try { p1 = DeviceOrientationEvent.requestPermission(); } catch (e1) { p1 = null; }
+        if (p1 && typeof p1.then === 'function') pending.push(p1);
+      }
+      if (hasMotionPerm) {
+        try { p2 = DeviceMotionEvent.requestPermission(); } catch (e2) { p2 = null; }
+        if (p2 && typeof p2.then === 'function') pending.push(p2);
+      }
+      if (!pending.length) {
+        this.permState = 'denied';
+        if (!fromTabTap || proto === 'file:') {
+          this.sandboxBlocked = true;
+          this.iosPromptDismissed = true;
+        }
+        this.syncTiltUi();
+        if (!fromTabTap) showToast('Tilt sensor blocked by viewer \u2014 drag board or open via HTTPS');
+        return;
+      }
+      var settled = 0, granted = false;
+      function onGranted() {
+        if (granted) return;
+        granted = true;
+        self.permState = 'granted';
+        self.iosPromptDismissed = true;
+        self.attachImuListeners(true);
+        self.tryStartGenericSensors();
+        self.syncTiltUi();
+        self.scheduleSensorProbe(950);
+        if (!fromTabTap) showToast('Phone tilt enabled \u2014 tilt gently!');
+      }
+      function onDoneOne() {
+        settled++;
+        if (settled >= pending.length && !granted) {
+          self.permState = 'denied';
+          if (!fromTabTap || self.isInsecureContext() || proto === 'file:') {
+            self.sandboxBlocked = true;
+            self.iosPromptDismissed = true;
+          }
+          self.syncTiltUi();
+          if (!fromTabTap) showToast('Tilt sensor blocked by viewer \u2014 drag board or open via HTTPS');
+        }
+      }
+      for (var pi = 0; pi < pending.length; pi++) {
+        (function (pr) {
+          pr.then(function (st) {
+            if (st === 'granted') onGranted();
+            onDoneOne();
+          }, function () {
+            onDoneOne();
+          });
+        })(pending[pi]);
+      }
+    } else {
+      this.attachImuListeners(false);
+      this.tryStartGenericSensors();
+      this.scheduleSensorProbe(850);
+      if (!fromTabTap) showToast('Waiting for phone tilt sensor...');
+    }
+  },
+  bindImu: function () {
+    this.iosPermNeeded = ((typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') ||
+      (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function'));
+    this.attachImuListeners(false);
+    this.tryStartGenericSensors();
+  },
+  initArena: function (host) {
+    host.innerHTML = '<div class="cw" style="height:256px;--ch:256px;--ch-m:256px"><canvas></canvas></div>';
+    this.wrap = host.querySelector('.cw');
+    this.cv = host.querySelector('canvas');
+    var self = this;
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(function () { self.drawArena(); }).observe(this.wrap);
+
+    function applyPoint(clientX, clientY) {
+      var r = self.cv.getBoundingClientRect();
+      var w = r.width || 300, h = r.height || 256;
+      var nx = clamp((clientX - r.left - w / 2) / (w * 0.36), -1, 1);
+      var ny = clamp((h / 2 - (clientY - r.top)) / (h * 0.36), -1, 1);
+      self.touchTx = nx * 32;
+      self.touchTy = ny * 32;
+    }
+    function addOpt(ev, fn) {
+      try { self.cv.addEventListener(ev, fn, { passive: false }); }
+      catch (e) { self.cv.addEventListener(ev, fn, false); }
+    }
+    var lastTouch = 0;
+    addOpt('touchstart', function (e) {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      lastTouch = (new Date()).getTime();
+      if (e.preventDefault) e.preventDefault();
+      self.touchActive = true;
+      self.autoTilt = false;
+      applyPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      self.syncTiltUi();
+    });
+    addOpt('touchmove', function (e) {
+      if (!self.touchActive || !e.changedTouches || !e.changedTouches.length) return;
+      lastTouch = (new Date()).getTime();
+      if (e.preventDefault) e.preventDefault();
+      applyPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    });
+    function endTouch() {
+      if (!self.touchActive) return;
+      lastTouch = (new Date()).getTime();
+      self.touchActive = false;
+      self.syncTiltUi();
+    }
+    addOpt('touchend', endTouch);
+    addOpt('touchcancel', endTouch);
+
+    this.cv.addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || ((new Date()).getTime() - lastTouch) < 500) return;
+      if (e.preventDefault) e.preventDefault();
+      self.touchActive = true;
+      self.autoTilt = false;
+      applyPoint(e.clientX, e.clientY);
+      self.syncTiltUi();
+      function onMove(ev) { if (ev.preventDefault) ev.preventDefault(); applyPoint(ev.clientX, ev.clientY); }
+      function onUp() {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        self.touchActive = false;
+        self.syncTiltUi();
+      }
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  },
+  updateLegend: function () {
+    var leg = [];
+    if (!this.P.hideTruth) leg.push('<span class="lg-item">' + swatch({ type: 'dots', color: C.truth }) + 'true</span>');
+    leg.push('<span class="lg-item">' + swatch({ type: 'dots', color: C.est }) + 'est</span>');
+    leg.push('<span class="lg-item">' + swatch({ type: 'band', color: C.est }) + '95%</span>');
+    if (this.P.showMeas) leg.push('<span class="lg-item">' + swatch({ type: 'dots', color: C.meas }) + 'meas</span>');
+    if (this.ghost) leg.push('<span class="lg-item">' + swatch({ type: 'line', color: C.alt2, dash: true }) + 'pin</span>');
+    var el = document.getElementById('t5-legend');
+    if (el) el.innerHTML = leg.join('');
+  },
+  init: function () {
+    var self = this;
+    function onParam(k) {
+      if (k === 'hideTruth' || k === 'showMeas') { self.updateLegend(); self.drawArena(); return; }
+      if (k === 'sCam' || k === 'sRad' || k === 'sUwb' || k === 'sVel' || k === 'useImu' || k === 'shadow') {
+        self.updateLegend();
+      }
+      self.drawArena();
+    }
+    this.dock = buildDock(document.getElementById('t5-ctrl'), this.P, [
+      { title: 'Live Fusion & Tuning', deck: 'filter', items: [
+        { t: 'toggles', label: 'Active sensors (tap any mix to fuse)', cols: 3, opts: [
+          { k: 'sCam', label: '&#128247; Cam' },
+          { k: 'sRad', label: '&#128225; Radar' },
+          { k: 'sUwb', label: '&#128246; UWB' },
+          { k: 'sVel', label: '&#127754; Vel' },
+          { k: 'useImu', label: '&#128241; IMU u' }
+        ]},
+        { t: 'range', k: 'q', label: 'q (process)', min: 1e-3, max: 200, log: true, fmt: fvar, badge: function (P) { return ratioBadge(P.q, P.sa * P.sa); }, tip: 'Model jitter / unmodeled tilt' },
+        { t: 'range', k: 'rMult', label: 'R (sensor)', min: 0.01, max: 100, log: true, fmt: function (v) { return fmt(v) + '\u00d7 truth'; }, badge: function (P) { return ratioBadge(P.rMult, 1); }, tip: 'Scales all sensor variances' },
+        { t: 'segmented', k: 'mode', label: 'Gain mode', opts: [['kf', 'Kalman / EKF'], ['fixed', 'Fixed \u03b1-\u03b2']] },
+        { t: 'range', k: 'alpha', label: '&alpha; (pos gain)', min: 0.01, max: 1, step: 0.01, fmt: function (v) { return v.toFixed(2); }, show: function (P) { return P.mode === 'fixed' && P.sCam; } },
+        { t: 'range', k: 'beta', label: '&beta; (vel gain &middot; &Delta;t)', min: 0.001, max: 0.5, log: true, fmt: function (v) { return v.toFixed(3); }, show: function (P) { return P.mode === 'fixed' && P.sCam; } },
+        { t: 'note', html: 'Fixed &alpha;-&beta; applies to Camera (x, y); EKF gain is used for Radar/UWB/Doppler.', show: function (P) { return P.mode === 'fixed' && !P.sCam; } }
+      ]},
+      { title: 'Sensors & Arena', deck: 'scene', items: [
+        { t: 'check', k: 'shadow', label: 'Camera shadow blind-zone (right side)' },
+        { t: 'check', k: 'hideTruth', label: 'Blind test (hide true green ball)' },
+        { t: 'check', k: 'showMeas', label: 'Show raw sensor rays / rings / dots' },
+        { t: 'segmented', k: 'rate', label: 'Sensor update rate', cols: 3, opts: [['10', '10 Hz'], ['20', '20 Hz'], ['60', '60 Hz']] },
+        { t: 'range', k: 'scam', label: 'True Camera &sigma; [m]', min: 0.02, max: 0.5, log: true, show: function (P) { return P.sCam; } },
+        { t: 'range', k: 'srr', label: 'True Radar range &sigma; [m]', min: 0.02, max: 0.5, log: true, show: function (P) { return P.sRad; } },
+        { t: 'range', k: 'srth', label: 'True Radar angle &sigma; [deg]', min: 0.5, max: 15, log: true, show: function (P) { return P.sRad; } },
+        { t: 'range', k: 'suwb', label: 'True UWB range &sigma; [m]', min: 0.02, max: 0.5, log: true, show: function (P) { return P.sUwb; } },
+        { t: 'range', k: 'svel', label: 'True Doppler vel &sigma; [m/s]', min: 0.02, max: 1.0, log: true, show: function (P) { return P.sVel; } },
+        { t: 'range', k: 'sa', label: 'Table roughness &sigma;<sub>a</sub> [m/s&sup2;]', min: 0.02, max: 3.0, log: true },
+        { t: 'note', html: '<div id="t5-diag" class="mono" style="font-size:11px;word-break:break-word">Sensor status: init...</div>' }
+      ]}
+    ], T5_CFG, onParam, function (pr) {
+      assignObj(self.P, pr.p);
+      self.ghost = null; self.ghostKf = null; self.ghostCfg = null;
+      self.hist.gErr = []; self.hist.gSpd = [];
+      self.dock.syncAll();
+      self.updateLegend();
+      self.resetBall(true);
+      syncGlobalButtons();
+    });
+
+    this.initArena(document.getElementById('t5-arena'));
+    this.cE = new Chart(document.getElementById('t5-e'), { h: 145, title: 'Position error [cm] vs 2&sigma;' });
+    this.cV = new Chart(document.getElementById('t5-v'), { h: 145, title: 'Speed [m/s] (true vs est)' });
+
+    document.getElementById('t5-btn-imu').onclick = function () { self.requestImuPermission(false); };
+    document.getElementById('t5-ios-btn').onclick = function () { self.requestImuPermission(false); };
+    document.getElementById('t5-imu-warn-x').onclick = function () { self.warnDismissed = true; self.syncTiltUi(); };
+    document.getElementById('t5-btn-zero').onclick = function () { self.zeroTilt(); };
+    document.getElementById('t5-btn-hold').onclick = function () {
+      self.holdTilt = !self.holdTilt;
+      if (self.holdTilt) self.autoTilt = false;
+      self.syncTiltUi();
+      showToast(self.holdTilt ? 'Hold ON \u2014 drag board to lock angle' : 'Hold OFF');
+    };
+    document.getElementById('t5-btn-auto').onclick = function () {
+      self.autoTilt = !self.autoTilt;
+      if (self.autoTilt) self.holdTilt = false;
+      self.syncTiltUi();
+      showToast(self.autoTilt ? 'Auto figure-8 tilt ON' : (self.imuLive ? 'Phone tilt live!' : 'Drag on board to tilt'));
+    };
+    document.getElementById('t5-btn-reset').onclick = function () { self.resetBall(false); };
+    document.getElementById('t5-btn-pause').onclick = function () {
+      self.playing = !self.playing;
+      self.syncTiltUi();
+    };
+
+    this.bindImu();
+    this.kf = this.makeFilter(0, 0, 0, 0, 0.45);
+    this.updateLegend();
+    this.syncTiltUi();
+    this.stepSub();
+    this.render();
+  },
+  applyFilterStep: function (st, cfg, dt, ux, uy, doMeas, meas) {
+    var D = Math.PI / 180;
+    var dF = cfg.useImu ? Math.max(0, 1 - this.P.drag * dt) : 1;
+    var axu = cfg.useImu ? ux : 0;
+    var ayu = cfg.useImu ? uy : 0;
+    var x = st.x, Pm = st.P;
+    var dt2 = dt * dt;
+    // Predict
+    x = [
+      x[0] + x[2] * dt + 0.5 * axu * dt2,
+      x[1] + x[3] * dt + 0.5 * ayu * dt2,
+      x[2] * dF + axu * dt,
+      x[3] * dF + ayu * dt
+    ];
+    if (cfg.useImu) {
+      var flx = this.hx - this.rb, fly = this.hy - this.rb;
+      if (x[0] > flx) { x[0] = flx; if (x[2] > 0) x[2] = -0.72 * x[2]; }
+      else if (x[0] < -flx) { x[0] = -flx; if (x[2] < 0) x[2] = -0.72 * x[2]; }
+      if (x[1] > fly) { x[1] = fly; if (x[3] > 0) x[3] = -0.72 * x[3]; }
+      else if (x[1] < -fly) { x[1] = -fly; if (x[3] < 0) x[3] = -0.72 * x[3]; }
+    }
+    var F = [[1, 0, dt, 0], [0, 1, 0, dt], [0, 0, dF, 0], [0, 0, 0, dF]];
+    var qEff = cfg.q + (cfg.useImu ? this.P.simu * this.P.simu : 0);
+    var a4 = qEff * dt2 * dt2 / 4, b3 = qEff * dt2 * dt / 2, c2 = qEff * dt2;
+    var Qd = [[a4, 0, b3, 0], [0, a4, 0, b3], [b3, 0, c2, 0], [0, b3, 0, c2]];
+    Pm = madd(mm(mm(F, Pm), tr(F)), Qd);
+    for (var d = 0; d < 4; d++) { if (Pm[d][d] > 25) Pm[d][d] = 25; }
+
+    var effK = st.effK * 0.92;
+    var rM = cfg.rMult, P = this.P, U, H, Rm, y;
+    if (doMeas && meas) {
+      if (cfg.sCam && meas.cam) {
+        H = [[1, 0, 0, 0], [0, 1, 0, 0]];
+        Rm = [[Math.max(1e-5, P.scam * P.scam * rM), 0], [0, Math.max(1e-5, P.scam * P.scam * rM)]];
+        y = [meas.cam[0] - x[0], meas.cam[1] - x[1]];
+        var Kfx = (cfg.mode === 'fixed') ? [[cfg.alpha, 0], [0, cfg.alpha], [cfg.beta / dt, 0], [0, cfg.beta / dt]] : null;
+        U = kfUpdate(x, Pm, y, H, Rm, Kfx);
+        x = U.x; Pm = U.P;
+        var khc = mm(U.K, H);
+        effK = 0.5 * (khc[0][0] + khc[1][1]);
+      }
+      if (cfg.sRad && meas.rad) {
+        x[0] = clamp(x[0], -this.hx + 0.02, this.hx - 0.02);
+        x[1] = clamp(x[1], -this.hy + 0.02, this.hy - 0.02);
+        var bx = -this.hx, by = -this.hy;
+        var dx = x[0] - bx, dy = x[1] - by;
+        var r2 = Math.max(dx * dx + dy * dy, 1e-4), r0 = Math.sqrt(r2);
+        H = [[dx / r0, dy / r0, 0, 0], [-dy / r2, dx / r2, 0, 0]];
+        Rm = [[Math.max(1e-5, P.srr * P.srr * rM), 0], [0, Math.max(1e-6, Math.pow(P.srth * D, 2) * rM)]];
+        y = [meas.rad[0] - r0, wrapAng(meas.rad[1] - Math.atan2(dy, dx))];
+        U = kfUpdate(x, Pm, y, H, Rm, null);
+        x = U.x; Pm = U.P;
+        var khr = mm(U.K, H);
+        effK = 0.5 * (khr[0][0] + khr[1][1]);
+      }
+      if (cfg.sUwb && meas.uwb) {
+        var anchors = [[-this.hx, this.hy], [this.hx, this.hy], [-this.hx, -this.hy]];
+        var ru = Math.max(1e-5, P.suwb * P.suwb * rM), kSum = 0;
+        for (var ai = 0; ai < 3; ai++) {
+          x[0] = clamp(x[0], -this.hx + 0.02, this.hx - 0.02);
+          x[1] = clamp(x[1], -this.hy + 0.02, this.hy - 0.02);
+          var dax = x[0] - anchors[ai][0], day = x[1] - anchors[ai][1];
+          var ra = Math.max(hypot2(dax, day), 1e-2);
+          H = [[dax / ra, day / ra, 0, 0]];
+          Rm = [[ru]];
+          y = [meas.uwb[ai] - ra];
+          U = kfUpdate(x, Pm, y, H, Rm, null);
+          x = U.x; Pm = U.P;
+          var kha = mm(U.K, H);
+          kSum += 0.5 * (kha[0][0] + kha[1][1]);
+        }
+        effK = Math.min(1, kSum);
+      }
+      if (cfg.sVel && meas.vel) {
+        H = [[0, 0, 1, 0], [0, 0, 0, 1]];
+        var rv = Math.max(1e-5, P.svel * P.svel * rM);
+        Rm = [[rv, 0], [0, rv]];
+        y = [meas.vel[0] - x[2], meas.vel[1] - x[3]];
+        U = kfUpdate(x, Pm, y, H, Rm, null);
+        x = U.x; Pm = U.P;
+        var khv = mm(U.K, H);
+        effK = Math.max(effK, 0.5 * (khv[2][2] + khv[3][3]));
+      }
+    }
+    st.x = x; st.P = Pm; st.effK = effK;
+  },
+  stepSub: function () {
+    var P = this.P, dt = this.dt, D = Math.PI / 180;
+    this.stepCount++;
+    this.simTime += dt;
+
+    // Determine effective tilt angle
+    if (this.touchActive) {
+      this.txDeg = this.touchTx;
+      this.tyDeg = this.touchTy;
+    } else if (this.autoTilt) {
+      this.txDeg = 20 * Math.sin(this.simTime * 0.95) + 6 * Math.cos(this.simTime * 2.1);
+      this.tyDeg = 17 * Math.sin(this.simTime * 1.43 + 0.6);
+    } else if (this.imuLive) {
+      var dtTx = clamp(this.rawTx - this.zeroTx, -45, 45);
+      var dtTy = clamp(this.rawTy - this.zeroTy, -45, 45);
+      this.txDeg = this.txDeg * 0.65 + dtTx * 0.35;
+      this.tyDeg = this.tyDeg * 0.65 + dtTy * 0.35;
+    } else if (this.holdTilt) {
+      this.txDeg = this.touchTx;
+      this.tyDeg = this.touchTy;
+    } else {
+      this.touchTx *= 0.92; this.touchTy *= 0.92;
+      this.txDeg = this.touchTx; this.tyDeg = this.touchTy;
+    }
+
+    // Physics step
+    var axTilt = 6.5 * Math.sin(this.txDeg * D);
+    var ayTilt = 6.5 * Math.sin(this.tyDeg * D);
+    var b = this.ball;
+    var ax = axTilt - P.drag * b.vx + P.sa * this.randn();
+    var ay = ayTilt - P.drag * b.vy + P.sa * this.randn();
+    b.vx += ax * dt; b.vy += ay * dt;
+    b.px += b.vx * dt; b.py += b.vy * dt;
+
+    var lx = this.hx - this.rb, ly = this.hy - this.rb, rest = 0.72;
+    if (b.px > lx) { b.px = lx; if (b.vx > 0) b.vx = -rest * b.vx; }
+    else if (b.px < -lx) { b.px = -lx; if (b.vx < 0) b.vx = -rest * b.vx; }
+    if (b.py > ly) { b.py = ly; if (b.vy > 0) b.vy = -rest * b.vy; }
+    else if (b.py < -ly) { b.py = -ly; if (b.vy < 0) b.vy = -rest * b.vy; }
+
+    // Shared noisy IMU and sensor measurements
+    var ux = axTilt + P.simu * this.randn();
+    var uy = ayTilt + P.simu * this.randn();
+    var rateNum = parseInt(P.rate, 10) || 20;
+    var stepMod = rateNum >= 60 ? 1 : (rateNum >= 20 ? 3 : 6);
+    var doMeas = (this.stepCount % stepMod === 0);
+    var meas = null;
+    if (doMeas) {
+      this.occluded = !!(P.shadow && b.px > 0.20 * this.hx);
+      meas = {};
+      if (!this.occluded) {
+        meas.cam = [b.px + P.scam * this.randn(), b.py + P.scam * this.randn()];
+      }
+      var rx = b.px - (-this.hx), ry = b.py - (-this.hy);
+      meas.rad = [Math.max(0.02, hypot2(rx, ry) + P.srr * this.randn()), Math.atan2(ry, rx) + P.srth * D * this.randn()];
+      var d1 = Math.max(0.02, hypot2(b.px - (-this.hx), b.py - this.hy) + P.suwb * this.randn());
+      var d2 = Math.max(0.02, hypot2(b.px - this.hx, b.py - this.hy) + P.suwb * this.randn());
+      var d3 = Math.max(0.02, hypot2(b.px - (-this.hx), b.py - (-this.hy)) + P.suwb * this.randn());
+      meas.uwb = [d1, d2, d3];
+      meas.vel = [b.vx + P.svel * this.randn(), b.vy + P.svel * this.randn()];
+      this.lastMeas = meas;
+    }
+
+    this.applyFilterStep(this.kf, P, dt, ux, uy, doMeas, meas);
+    if (this.ghost && this.ghostKf && this.ghostCfg) {
+      this.applyFilterStep(this.ghostKf, this.ghostCfg, dt, ux, uy, doMeas, meas);
+    }
+
+    // Store trails (every 2 substeps = 30 Hz, keep 65 points)
+    if (this.stepCount % 2 === 0) {
+      b.trailX.push(b.px); b.trailY.push(b.py);
+      if (b.trailX.length > 65) { b.trailX.shift(); b.trailY.shift(); }
+      this.kf.trailX.push(this.kf.x[0]); this.kf.trailY.push(this.kf.x[1]);
+      if (this.kf.trailX.length > 65) { this.kf.trailX.shift(); this.kf.trailY.shift(); }
+      if (this.ghost && this.ghostKf) {
+        this.ghostKf.trailX.push(this.ghostKf.x[0]); this.ghostKf.trailY.push(this.ghostKf.x[1]);
+        if (this.ghostKf.trailX.length > 65) { this.ghostKf.trailX.shift(); this.ghostKf.trailY.shift(); }
+      }
+    }
+
+    // Store rolling history (every 4 substeps = 15 Hz, keep 150 points = 10s)
+    if (this.stepCount % 4 === 0) {
+      var h = this.hist, kx = this.kf.x, KP = this.kf.P;
+      var errCm = hypot2(kx[0] - b.px, kx[1] - b.py) * 100;
+      var sig2Cm = 2 * Math.sqrt(Math.max(KP[0][0] + KP[1][1], 0)) * 100;
+      var rawCm = (this.lastMeas && this.lastMeas.cam && P.sCam) ? hypot2(this.lastMeas.cam[0] - b.px, this.lastMeas.cam[1] - b.py) * 100 : NaN;
+      h.t.push(this.simTime); h.err.push(errCm); h.rawErr.push(rawCm); h.sig2.push(sig2Cm);
+      h.tSpd.push(hypot2(b.vx, b.vy)); h.eSpd.push(hypot2(kx[2], kx[3]));
+      if (this.ghost && this.ghostKf) {
+        h.gErr.push(hypot2(this.ghostKf.x[0] - b.px, this.ghostKf.x[1] - b.py) * 100);
+        h.gSpd.push(hypot2(this.ghostKf.x[2], this.ghostKf.x[3]));
+      }
+      if (h.t.length > 150) {
+        h.t.shift(); h.err.shift(); h.rawErr.shift(); h.sig2.shift(); h.tSpd.shift(); h.eSpd.shift();
+        if (h.gErr.length > 150) { h.gErr.shift(); h.gSpd.shift(); }
+      }
+    }
+  },
+  tick: function (dtReal) {
+    if (!this.playing) return;
+    this.acc += clamp(dtReal, 0, 0.05);
+    var n = 0;
+    while (this.acc >= this.dt && n < 3) {
+      this.stepSub();
+      this.acc -= this.dt;
+      n++;
+    }
+    this.drawArena();
+    if (this.stepCount % 6 === 0) this.renderStatsAndCharts();
+  },
+  renderStatsAndCharts: function () {
+    this.updateDiag();
+    var h = this.hist, k = this.kf;
+    var rmsErr = h.err.length ? rmsFinite(h.err) : 0;
+    var gRms = (this.ghost && h.gErr.length) ? rmsFinite(h.gErr) : null;
+    var dl = deltaFmt(rmsErr, gRms, 'cm');
+    var sig2Cm = k ? 2 * Math.sqrt(Math.max(k.P[0][0] + k.P[1][1], 0)) * 100 : 0;
+    var tiltMag = hypot2(this.txDeg, this.tyDeg);
+    renderStats(document.getElementById('t5-stats'), [
+      { l: 'Err', v: fmt(rmsErr) + 'cm', c: C.est, d: dl.d, dc: dl.dc, s: 'Rolling 10s RMS position error' },
+      { l: '2\u03c3', v: '\u00b1' + fmt(sig2Cm) + 'cm', c: C.alt, s: 'Filter 95% radius belief' },
+      { l: 'K', v: fmt(k ? k.effK : 0), s: 'Effective position/velocity gain' },
+      { l: 'Tilt', v: tiltMag.toFixed(0) + '\u00b0', s: 'Current tilt magnitude' }
+    ]);
+    if (h.t.length >= 2) {
+      var es = [
+        { type: 'line', y: h.sig2, color: C.alt, w: 1.4, dash: true, label: '2\u03c3', range: true }
+      ];
+      if (this.P.sCam) es.push({ type: 'dots', y: h.rawErr, color: C.meas, r: 1.4, alpha: 0.45, label: 'cam', range: false });
+      if (this.ghost && h.gErr.length === h.t.length) es.push({ type: 'line', y: h.gErr, color: C.alt2, w: 1.4, dash: true, label: 'pin', range: false });
+      es.push({ type: 'line', y: h.err, color: C.est, w: 1.9, label: 'err', range: true });
+      this.cE.set({ x: h.t, xLabel: 't', include: [0], series: es });
+
+      var vs = [{ type: 'line', y: h.tSpd, color: C.truth, w: 1.8, label: 'true', range: true }];
+      if (this.ghost && h.gSpd.length === h.t.length) vs.push({ type: 'line', y: h.gSpd, color: C.alt2, w: 1.4, dash: true, label: 'pin', range: false });
+      vs.push({ type: 'line', y: h.eSpd, color: C.est, w: 1.9, label: 'est', range: true });
+      this.cV.set({ x: h.t, xLabel: 't', include: [0], series: vs });
+    }
+  },
+  drawArena: function () {
+    if (!this.wrap || !this.cv || !this.kf) return;
+    var W = this.wrap.clientWidth; if (!W) return;
+    var H = this.wrap.clientHeight || 256; if (!H) return;
+    this.hx = clamp(W / H, 1.0, 1.55) * 0.96;
+    var dpr = window.devicePixelRatio || 1, cv = this.cv;
+    var cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var pad = 10, aw = W - pad * 2, ah = H - pad * 2;
+    var s = Math.min(aw / (2 * this.hx), ah / (2 * this.hy));
+    var cx = W / 2, cy = H / 2;
+    function X(vx) { return cx + vx * s; }
+    function Y(vy) { return cy - vy * s; }
+
+    var xL = X(-this.hx), xR = X(this.hx), yT = Y(this.hy), yB = Y(-this.hy);
+    var tw = xR - xL, th = yB - yT;
+
+    // Table surface & grid
+    ctx.fillStyle = C.grid; ctx.globalAlpha = 0.08;
+    ctx.fillRect(xL, yT, tw, th);
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1; ctx.globalAlpha = 0.5;
+    for (var gx = -1.5; gx <= 1.51; gx += 0.5) {
+      if (Math.abs(gx) < this.hx - 0.05) {
+        var px = Math.round(X(gx)) + 0.5;
+        ctx.beginPath(); ctx.moveTo(px, yT); ctx.lineTo(px, yB); ctx.stroke();
+      }
+    }
+    for (var gy = -0.5; gy <= 0.51; gy += 0.5) {
+      var py = Math.round(Y(gy)) + 0.5;
+      ctx.beginPath(); ctx.moveTo(xL, py); ctx.lineTo(xR, py); ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(xL, yT, tw, th); ctx.clip();
+
+    // Camera shadow blind-zone
+    if (this.P.shadow) {
+      var sx0 = X(0.20 * this.hx);
+      ctx.fillStyle = (this.occluded && this.P.sCam) ? C.warn : C.muted;
+      ctx.globalAlpha = (this.occluded && this.P.sCam) ? 0.22 : 0.14;
+      ctx.fillRect(sx0, yT, xR - sx0, th);
+      ctx.strokeStyle = (this.occluded && this.P.sCam) ? C.warn : C.muted;
+      ctx.globalAlpha = 0.65; setDash(ctx, [4, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sx0, yT); ctx.lineTo(sx0, yB); ctx.stroke();
+      setDash(ctx, []);
+      ctx.fillStyle = (this.occluded && this.P.sCam) ? C.warn : C.muted;
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('CAM BLIND', (sx0 + xR) / 2, yT + 6);
+    }
+
+    // Active sensor raw visuals
+    var m = this.lastMeas, P = this.P;
+    if (P.showMeas && m) {
+      if (P.sRad && m.rad) {
+        var rbx = -this.hx, rby = -this.hy;
+        var rmx = rbx + m.rad[0] * Math.cos(m.rad[1]);
+        var rmy = rby + m.rad[0] * Math.sin(m.rad[1]);
+        ctx.strokeStyle = C.alt; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.2; setDash(ctx, [4, 4]);
+        ctx.beginPath(); ctx.moveTo(X(rbx), Y(rby)); ctx.lineTo(X(rmx), Y(rmy)); ctx.stroke();
+        setDash(ctx, []);
+        ctx.fillStyle = C.alt; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.arc(X(rmx), Y(rmy), 3.5, 0, 2 * Math.PI); ctx.fill();
+      }
+      if (P.sUwb && m.uwb) {
+        ctx.strokeStyle = C.alt2; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.3; setDash(ctx, [5, 4]);
+        ctx.beginPath(); ctx.arc(X(-this.hx), Y(this.hy), Math.max(2, m.uwb[0] * s), 0, 2 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(X(this.hx), Y(this.hy), Math.max(2, m.uwb[1] * s), 0, 2 * Math.PI); ctx.stroke();
+        if (m.uwb[2] !== undefined) {
+          ctx.beginPath(); ctx.arc(X(-this.hx), Y(-this.hy), Math.max(2, m.uwb[2] * s), 0, 2 * Math.PI); ctx.stroke();
+        }
+        setDash(ctx, []);
+      }
+      if (P.sCam && m.cam) {
+        var cmx = X(m.cam[0]), cmy = Y(m.cam[1]);
+        ctx.strokeStyle = C.meas; ctx.globalAlpha = 0.85; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(cmx - 6, cmy); ctx.lineTo(cmx + 6, cmy); ctx.moveTo(cmx, cmy - 6); ctx.lineTo(cmx, cmy + 6); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cmx, cmy, 3.5, 0, 2 * Math.PI); ctx.stroke();
+      }
+      if (P.sVel && m.vel) {
+        var ex0 = X(this.kf.x[0]), ey0 = Y(this.kf.x[1]);
+        ctx.strokeStyle = C.meas; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(ex0, ey0); ctx.lineTo(ex0 + m.vel[0] * s * 0.22, ey0 - m.vel[1] * s * 0.22); ctx.stroke();
+      }
+    }
+
+    // Beacons
+    if (P.sRad) {
+      ctx.globalAlpha = 1; ctx.fillStyle = C.alt;
+      ctx.beginPath(); ctx.moveTo(xL + 8, yB - 14); ctx.lineTo(xL + 2, yB - 2); ctx.lineTo(xL + 14, yB - 2); ctx.closePath(); ctx.fill();
+    }
+    if (P.sUwb) {
+      ctx.globalAlpha = 1; ctx.fillStyle = C.alt2;
+      ctx.beginPath(); ctx.arc(xL + 6, yT + 6, 5, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(xR - 6, yT + 6, 5, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.arc(xL + 6, yB - 6, 5, 0, 2 * Math.PI); ctx.fill();
+    }
+
+    // Trails
+    function drawTrail(tx, ty, col, dash, alpha, lw) {
+      if (tx.length < 2) return;
+      ctx.strokeStyle = col; ctx.globalAlpha = alpha; ctx.lineWidth = lw; setDash(ctx, dash ? [4, 3] : []);
+      ctx.beginPath(); ctx.moveTo(X(tx[0]), Y(ty[0]));
+      for (var i = 1; i < tx.length; i++) ctx.lineTo(X(tx[i]), Y(ty[i]));
+      ctx.stroke(); setDash(ctx, []);
+    }
+    if (!P.hideTruth) drawTrail(this.ball.trailX, this.ball.trailY, C.truth, false, 0.35, 1.5);
+    if (this.ghost && this.ghostKf) drawTrail(this.ghostKf.trailX, this.ghostKf.trailY, C.alt2, true, 0.65, 1.5);
+    drawTrail(this.kf.trailX, this.kf.trailY, C.est, false, 0.55, 1.8);
+
+    // 95% Covariance Ellipse (IE11-safe scale + arc)
+    var KP = this.kf.P;
+    var a = KP[0][0], bc = KP[0][1], cc = KP[1][1];
+    var mm0 = (a + cc) / 2, dm = (a - cc) / 2, dd = Math.sqrt(dm * dm + bc * bc);
+    var l1 = Math.max(mm0 + dd, 0), l2 = Math.max(mm0 - dd, 0);
+    var ang = 0.5 * Math.atan2(2 * bc, a - cc);
+    var kk = 2.4477;
+    var erx = clamp(kk * Math.sqrt(l1) * s, 2, 1200);
+    var ery = clamp(kk * Math.sqrt(l2) * s, 2, 1200);
+    var kxp = X(this.kf.x[0]), kyp = Y(this.kf.x[1]);
+    ctx.save(); ctx.translate(kxp, kyp); ctx.rotate(-ang); ctx.scale(erx, ery);
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, 2 * Math.PI); ctx.restore();
+    ctx.fillStyle = C.est; ctx.globalAlpha = 0.16; ctx.fill();
+    ctx.strokeStyle = C.est; ctx.globalAlpha = 0.88; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // True ball
+    var rPx = Math.max(6, this.rb * s);
+    if (!P.hideTruth) {
+      var bxp = X(this.ball.px), byp = Y(this.ball.py);
+      ctx.globalAlpha = 0.92; ctx.fillStyle = C.truth;
+      ctx.beginPath(); ctx.arc(bxp, byp, rPx, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.arc(bxp - rPx * 0.3, byp - rPx * 0.3, rPx * 0.25, 0, 2 * Math.PI); ctx.fill();
+    }
+
+    // Ghost estimate ball
+    if (this.ghost && this.ghostKf) {
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = C.alt2; ctx.lineWidth = 2; setDash(ctx, [3, 2]);
+      ctx.beginPath(); ctx.arc(X(this.ghostKf.x[0]), Y(this.ghostKf.x[1]), 6.5, 0, 2 * Math.PI); ctx.stroke();
+      setDash(ctx, []);
+    }
+
+    // Kalman estimated ball + velocity vector
+    ctx.globalAlpha = 1; ctx.fillStyle = C.est; ctx.strokeStyle = C.est; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(kxp, kyp);
+    ctx.lineTo(kxp + this.kf.x[2] * s * 0.22, kyp - this.kf.x[3] * s * 0.22); ctx.stroke();
+    ctx.beginPath(); ctx.arc(kxp, kyp, 5.5, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    // Spirit-level tilt gauge (top-left)
+    var gcx = xL + 28, gcy = yT + 28, gr = 18;
+    ctx.globalAlpha = 0.88; ctx.fillStyle = cssVar('--card', '#ffffff');
+    ctx.beginPath(); ctx.arc(gcx, gcy, gr, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(gcx - gr, gcy); ctx.lineTo(gcx + gr, gcy); ctx.moveTo(gcx, gcy - gr); ctx.lineTo(gcx, gcy + gr); ctx.stroke();
+    var ptx = clamp(this.txDeg / 32, -1, 1) * (gr - 4);
+    var pty = clamp(-this.tyDeg / 32, -1, 1) * (gr - 4);
+    ctx.fillStyle = this.touchActive ? C.meas : (this.imuLive && !this.autoTilt ? C.ok : C.est);
+    ctx.beginPath(); ctx.arc(gcx + ptx, gcy + pty, 4.2, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = C.muted; ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(Math.round(this.txDeg) + '\u00b0,' + Math.round(this.tyDeg) + '\u00b0', gcx, gcy + gr + 4);
+
+    // Status warning banner
+    var anyExt = P.sCam || P.sRad || P.sUwb || P.sVel;
+    if (!anyExt) {
+      ctx.globalAlpha = 0.95; ctx.fillStyle = C.bad; ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText('NO SENSORS \u2014 dead reckoning!', xL + 8, yB - 6);
+    } else if (this.occluded && P.sCam && !P.sRad && !P.sUwb && !P.sVel) {
+      ctx.globalAlpha = 0.95; ctx.fillStyle = C.warn; ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText('OCCLUDED \u2014 predicting!', xL + 8, yB - 6);
+    }
+
+    ctx.restore();
+    ctx.globalAlpha = 1; ctx.strokeStyle = C.grid; ctx.lineWidth = 1.5;
+    ctx.strokeRect(xL + 0.5, yT + 0.5, tw - 1, th - 1);
+  },
+  render: function () {
+    this.syncTiltUi();
+    this.drawArena();
+    this.renderStatsAndCharts();
+  }
+};
+
+// ======================= app & global toolbar =======================
+var TABS = { t1: T1, t2: T2, t3: T3, t5: T5 };
+var active = 't1';
+var btnMatch = document.getElementById('btn-match');
+var btnPin = document.getElementById('btn-pin');
+var btnLock = document.getElementById('btn-lock');
+var btnNoise = document.getElementById('btn-noise');
+var globalAct = document.getElementById('global-actions');
+
+function refreshAllTabs() {
+  T1.update(); T2.update(); T3.update(); T5.updateLegend(); T5.render();
+}
+function syncGlobalButtons() {
+  var t = TABS[active];
+  globalAct.style.display = t ? '' : 'none';
+  if (!t) return;
+  setClass(btnPin, 'active', !!t.ghost);
+  btnPin.querySelector('.lbl').textContent = t.ghost ? ' Clear Pin' : ' Pin Ghost';
+  setClass(btnLock, 'active', !!t.locked);
+  btnLock.querySelector('.lbl').textContent = t.locked ? ' Locked' : ' Lock Axes';
+  btnNoise.title = active === 't5' ? 'Give ball a random kick' : 'Draw fresh random noise';
+}
+function switchTab(id) {
+  active = id;
+  var tabBtnsAll = document.querySelectorAll('.tabbtn');
+  for (var i = 0; i < tabBtnsAll.length; i++) setClass(tabBtnsAll[i], 'active', tabBtnsAll[i].getAttribute('data-tab') === active);
+  var panels = document.querySelectorAll('.panel');
+  for (var p = 0; p < panels.length; p++) setClass(panels[p], 'hidden', panels[p].id !== active);
+  syncGlobalButtons();
+  if (active === 't5') {
+    T5.lastFrameTs = 0;
+    if (!T5.imuLive) {
+      if (T5.isInsecureContext()) { T5.sandboxBlocked = true; T5.syncTiltUi(); }
+      else { T5.requestImuPermission(true); }
+    }
+  }
+  if (TABS[active]) TABS[active].render();
+}
+
+btnMatch.onclick = function () { var t = TABS[active]; if (t) t.matchReality(); };
+btnPin.onclick = function () { var t = TABS[active]; if (t) { t.togglePin(); syncGlobalButtons(); } };
+btnLock.onclick = function () { var t = TABS[active]; if (t) { t.setLock(!t.locked); syncGlobalButtons(); showToast(t.locked ? 'Axes locked' : 'Axes unlocked'); } };
+btnNoise.onclick = function () {
+  var t = TABS[active]; if (!t) return;
+  if (active === 't5') { t.kickBall(); }
+  else { t.seed++; t.ghost = null; t.update(); showToast('New noise drawn'); }
+  syncGlobalButtons();
+};
+
+var tabBtns = document.querySelectorAll('.tabbtn');
+for (var tb = 0; tb < tabBtns.length; tb++) {
+  (function (b) {
+    b.addEventListener('click', function () { switchTab(b.getAttribute('data-tab')); });
+  })(tabBtns[tb]);
+}
+
+document.addEventListener('keydown', function (e) {
+  var ae = document.activeElement, tag = ae ? ae.tagName : '';
+  if ((e.code === 'Space' || e.keyCode === 32) && tag !== 'INPUT' && tag !== 'SELECT' && tag !== 'TEXTAREA' && tag !== 'BUTTON') {
+    var t = TABS[active];
+    if (t) {
+      if (e.preventDefault) e.preventDefault();
+      if (active === 't5') { t.playing = !t.playing; t.syncTiltUi(); }
+      else {
+        if (!t.playing && t.cursor >= t.N - 1) t.cursor = 0;
+        t.playing = !t.playing;
+        t.render();
+      }
+    }
+  }
+});
+
+var hdrEl = document.getElementById('app-header');
+function syncHdr() {
+  if (hdrEl && document.documentElement.style && document.documentElement.style.setProperty) {
+    document.documentElement.style.setProperty('--hdr-h', hdrEl.offsetHeight + 'px');
+  }
+}
+if (typeof ResizeObserver !== 'undefined' && hdrEl) new ResizeObserver(syncHdr).observe(hdrEl);
+syncHdr();
+
+T1.init(); T2.init(); T3.init(); T5.init();
+syncGlobalButtons();
+
+function nowMs() {
+  return (window.performance && window.performance.now) ? window.performance.now() : (new Date()).getTime();
+}
+function loop() {
+  var t = TABS[active];
+  if (active === 't5') {
+    var ts = nowMs();
+    var dtReal = T5.lastFrameTs ? (ts - T5.lastFrameTs) / 1000 : T5.dt;
+    T5.lastFrameTs = ts;
+    T5.tick(dtReal);
+  } else if (t && t.playing) {
+    t.cursor = Math.min(t.N - 1, t.cursor + t.speed);
+    if (t.cursor >= t.N - 1) t.playing = false;
+    t.render();
+  }
+  raf(loop);
+}
+raf(loop);
+
+function onViewportResize() {
+  syncHdr();
+  if (active === 't5' && window.innerWidth >= 780 && window.innerHeight >= 501) switchTab('t1');
+  else if (TABS[active]) TABS[active].render();
+}
+if (window.addEventListener) {
+  window.addEventListener('resize', onViewportResize);
+  window.addEventListener('load', function () { syncHdr(); if (TABS[active]) TABS[active].render(); });
+  window.addEventListener('themechange', function () { loadColors(); refreshAllTabs(); });
+}
+
+})();
+</script>
+</body>
+</html>
